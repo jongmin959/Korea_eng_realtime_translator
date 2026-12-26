@@ -134,21 +134,69 @@ html, body {
   border: 0;
   background: var(--fill);
   color: var(--text);
-  height: 38px;
+  height: 36px;
   min-width: 44px;
-  padding: 0 12px;
+  padding: 0 11px;
   border-radius: 12px;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 4px;
   cursor: pointer;
-  transition: transform 120ms ease-out;
+  transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
 }
 .icon-btn:active { transform: scale(0.96); }
 .icon-btn.danger-text { color: var(--red); }
+.icon-btn.tts-on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+/* Voice bar */
+.voice-bar {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  padding: 8px 12px 0;
+  background: var(--card);
+}
+.voice-btn {
+  appearance: none;
+  border: 0;
+  flex: 1 1 0;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
+}
+.voice-btn:active { transform: scale(0.97); }
+.voice-btn.recording {
+  background: var(--red);
+  color: #FFFFFF;
+  animation: pulseRec 1.2s ease-in-out infinite;
+}
+@keyframes pulseRec {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.78; }
+}
 
 .mode-strip {
   display: flex;
@@ -544,7 +592,10 @@ textarea#inputText::placeholder { color: var(--faint); }
           </p>
         </div>
       </div>
-      <button type="button" class="icon-btn danger-text" id="clearAllBtn">비우기</button>
+      <div class="header-actions">
+        <button type="button" class="icon-btn tts-on" id="autoSpeakBtn" aria-pressed="true">🔊 자동</button>
+        <button type="button" class="icon-btn danger-text" id="clearAllBtn">비우기</button>
+      </div>
     </div>
     <div class="mode-strip" id="modeStrip" role="tablist" aria-label="번역 방향">
       <button type="button" class="mode-pill active" data-mode="auto">자동 (한↔영)</button>
@@ -565,6 +616,11 @@ textarea#inputText::placeholder { color: var(--faint); }
       </div>
       <div id="previewBody" class="preview-loading">번역 중...</div>
     </div>
+  </div>
+
+  <div class="voice-bar" id="voiceBar">
+    <button type="button" class="voice-btn" id="micKoBtn" data-lang="ko-KR">🎤 한국어 말하기</button>
+    <button type="button" class="voice-btn" id="micEnBtn" data-lang="en-US">🎤 English 말하기</button>
   </div>
 
   <footer class="composer">
@@ -593,6 +649,7 @@ textarea#inputText::placeholder { color: var(--faint); }
 (() => {
   const STORAGE_KEY_MSGS = "ko_en_tr_messages_v1";
   const STORAGE_KEY_MODE = "ko_en_tr_mode_v1";
+  const STORAGE_KEY_AUTOSPEAK = "ko_en_tr_autospeak_v1";
 
   const LANG_META = {
     ko: { name: "Korean", flag: "🇰🇷", tts: "ko-KR" },
@@ -657,8 +714,22 @@ textarea#inputText::placeholder { color: var(--faint); }
     } catch {}
   }
 
+  function loadAutoSpeak() {
+    try {
+      const v = localStorage.getItem(STORAGE_KEY_AUTOSPEAK);
+      return v === null ? true : v === "1";
+    } catch {
+      return true;
+    }
+  }
+
+  function saveAutoSpeak(on) {
+    try { localStorage.setItem(STORAGE_KEY_AUTOSPEAK, on ? "1" : "0"); } catch {}
+  }
+
   let state = {
     mode: loadMode(),
+    autoSpeak: loadAutoSpeak(),
     messages: loadMessages(),
     liveResult: null,
     liveReqId: 0
@@ -674,6 +745,9 @@ textarea#inputText::placeholder { color: var(--faint); }
   const previewBody = document.getElementById("previewBody");
   const previewCopyBtn = document.getElementById("previewCopyBtn");
   const statusText = document.getElementById("statusText");
+  const autoSpeakBtn = document.getElementById("autoSpeakBtn");
+  const micKoBtn = document.getElementById("micKoBtn");
+  const micEnBtn = document.getElementById("micEnBtn");
   const clearAllBtn = document.getElementById("clearAllBtn");
   const confirmOverlay = document.getElementById("confirmOverlay");
   const cancelClearBtn = document.getElementById("cancelClearBtn");
@@ -741,6 +815,12 @@ textarea#inputText::placeholder { color: var(--faint); }
     } catch {
       showToast("음성 재생에 실패했어요");
     }
+  }
+
+  function updateAutoSpeakUI() {
+    autoSpeakBtn.classList.toggle("tts-on", state.autoSpeak);
+    autoSpeakBtn.setAttribute("aria-pressed", state.autoSpeak ? "true" : "false");
+    autoSpeakBtn.textContent = state.autoSpeak ? "🔊 자동" : "🔇 꺼짐";
   }
 
   function updateModePills() {
@@ -947,6 +1027,9 @@ textarea#inputText::placeholder { color: var(--faint); }
         saveMessages(state.messages);
         renderFeed();
         scrollToBottom();
+        if (state.autoSpeak && item.translations && item.translations.length > 0) {
+          speakText(item.translations[0].text, item.translations[0].lang);
+        }
       }
     } catch {
       showToast("네트워크 연결을 확인해 주세요");
@@ -1021,6 +1104,134 @@ textarea#inputText::placeholder { color: var(--faint); }
     showToast("기록을 모두 비웠어요");
   });
 
+  // Voice recognition (Web Speech API)
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let activeRec = null;
+  let activeRecLang = null;
+  let finalTranscript = "";
+  let interimTranscript = "";
+
+  function resetMicUI() {
+    micKoBtn.classList.remove("recording");
+    micEnBtn.classList.remove("recording");
+    micKoBtn.textContent = "🎤 한국어 말하기";
+    micEnBtn.textContent = "🎤 English 말하기";
+    activeRec = null;
+    activeRecLang = null;
+    statusText.textContent = "타이핑·음성 입력 즉시 번역";
+  }
+
+  function stopVoice() {
+    if (activeRec) {
+      try { activeRec.stop(); } catch {}
+    }
+  }
+
+  function toggleVoice(langCode) {
+    if (!SpeechRec) {
+      showToast("음성 입력은 크롬/홈 화면 앱에서 지원돼요");
+      return;
+    }
+    if (activeRec && activeRecLang === langCode) {
+      stopVoice();
+      return;
+    }
+    if (activeRec) {
+      stopVoice();
+    }
+
+    // Cancel any TTS before listening
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+
+    finalTranscript = "";
+    interimTranscript = "";
+
+    const rec = new SpeechRec();
+    rec.lang = langCode;
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+
+    activeRec = rec;
+    activeRecLang = langCode;
+
+    if (langCode === "ko-KR") {
+      micKoBtn.classList.add("recording");
+      micKoBtn.textContent = "● 듣는 중... (탭해서 완료)";
+      statusText.textContent = "한국어로 말씀해 주세요";
+    } else {
+      micEnBtn.classList.add("recording");
+      micEnBtn.textContent = "● Listening... (Tap to send)";
+      statusText.textContent = "영어로 말씀해 주세요";
+    }
+
+    rec.onresult = (e) => {
+      let interim = "";
+      let finals = "";
+      for (let i = 0; i < e.results.length; i++) {
+        const chunk = e.results[i][0].transcript;
+        if (e.results[i].isFinal) {
+          finals += chunk;
+        } else {
+          interim += chunk;
+        }
+      }
+      finalTranscript = finals;
+      interimTranscript = interim;
+      const combined = (finals + interim).trim();
+      inputEl.value = combined;
+      autoGrow();
+      if (combined) {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => requestLiveTranslate(combined), 260);
+      }
+    };
+
+    rec.onerror = (e) => {
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        showToast("마이크 권한을 허용해 주세요");
+      } else if (e.error === "no-speech") {
+        showToast("목소리가 들리지 않았어요. 다시 말씀해 주세요");
+      } else if (e.error !== "aborted") {
+        showToast("음성 인식에 문제가 생겼어요");
+      }
+      resetMicUI();
+    };
+
+    rec.onend = () => {
+      const spoken = (finalTranscript + interimTranscript).trim();
+      resetMicUI();
+      if (spoken) {
+        inputEl.value = spoken;
+        autoGrow();
+        sendCurrent();
+      }
+    };
+
+    try {
+      rec.start();
+    } catch {
+      resetMicUI();
+      showToast("마이크를 시작하지 못했어요");
+    }
+  }
+
+  autoSpeakBtn.addEventListener("click", () => {
+    state.autoSpeak = !state.autoSpeak;
+    saveAutoSpeak(state.autoSpeak);
+    updateAutoSpeakUI();
+    showToast(state.autoSpeak ? "번역 후 자동으로 읽어 드릴게요" : "자동 읽어주기를 껐어요");
+    if (!state.autoSpeak && "speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+  });
+
+  micKoBtn.addEventListener("click", () => toggleVoice("ko-KR"));
+  micEnBtn.addEventListener("click", () => toggleVoice("en-US"));
+
+  updateAutoSpeakUI();
   updateModePills();
   renderFeed();
   scrollToBottom();
