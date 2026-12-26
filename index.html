@@ -801,19 +801,75 @@ textarea#inputText::placeholder { color: var(--faint); }
     showToast(ok ? label : "번역문을 길게 눌러 복사해 주세요");
   }
 
+  let currentAudio = null;
+
+  function stopSpeaking() {
+    if (currentAudio) {
+      try {
+        currentAudio.pause();
+        currentAudio.currentTime = 0;
+      } catch {}
+      currentAudio = null;
+    }
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch {}
+    }
+  }
+
+  function playServerTTS(text, langCode) {
+    const shortLang = (langCode || "en").slice(0, 2).toLowerCase();
+    const q = encodeURIComponent(text.slice(0, 190));
+    const url = `/api/tts?lang=${encodeURIComponent(shortLang)}&text=${q}`;
+    const audio = new Audio(url);
+    currentAudio = audio;
+    audio.onerror = () => {
+      if (currentAudio === audio) currentAudio = null;
+      showToast("음성 재생에 실패했어요");
+    };
+    audio.onended = () => {
+      if (currentAudio === audio) currentAudio = null;
+    };
+    const p = audio.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(() => {
+        if (currentAudio === audio) currentAudio = null;
+        showToast("화면을 한 번 터치한 뒤 다시 듣기를 눌러 주세요");
+      });
+    }
+  }
+
   function speakText(text, langCode) {
-    if (!("speechSynthesis" in window)) {
-      showToast("이 브라우저는 음성 읽기를 지원하지 않아요");
+    stopSpeaking();
+    const shortLang = (langCode || "en").slice(0, 2).toLowerCase();
+    const targetBcp = (LANG_META[shortLang] && LANG_META[shortLang].tts) || "en-US";
+
+    // Always use server MP3 TTS for Japanese & Spanish (Android phones often lack ja-JP/es-ES local voices)
+    if (shortLang === "ja" || shortLang === "es") {
+      playServerTTS(text, shortLang);
       return;
     }
+
+    if (!("speechSynthesis" in window)) {
+      playServerTTS(text, shortLang);
+      return;
+    }
+
     try {
-      window.speechSynthesis.cancel();
+      const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+      const match = voices.find(v => (v.lang || "").toLowerCase().startsWith(shortLang));
+      // If voice list already loaded and no local voice matches, fall back to server TTS
+      if (voices.length > 0 && !match) {
+        playServerTTS(text, shortLang);
+        return;
+      }
       const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = (LANG_META[langCode] && LANG_META[langCode].tts) || "en-US";
+      utter.lang = targetBcp;
+      if (match) utter.voice = match;
       utter.rate = 0.96;
+      utter.onerror = () => playServerTTS(text, shortLang);
       window.speechSynthesis.speak(utter);
     } catch {
-      showToast("음성 재생에 실패했어요");
+      playServerTTS(text, shortLang);
     }
   }
 
@@ -1141,9 +1197,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     }
 
     // Cancel any TTS before listening
-    if ("speechSynthesis" in window) {
-      try { window.speechSynthesis.cancel(); } catch {}
-    }
+    stopSpeaking();
 
     finalTranscript = "";
     interimTranscript = "";
@@ -1223,8 +1277,8 @@ textarea#inputText::placeholder { color: var(--faint); }
     saveAutoSpeak(state.autoSpeak);
     updateAutoSpeakUI();
     showToast(state.autoSpeak ? "번역 후 자동으로 읽어 드릴게요" : "자동 읽어주기를 껐어요");
-    if (!state.autoSpeak && "speechSynthesis" in window) {
-      try { window.speechSynthesis.cancel(); } catch {}
+    if (!state.autoSpeak) {
+      stopSpeaking();
     }
   });
 
