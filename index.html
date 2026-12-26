@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>한영 실시간 번역기</title>
+<meta name="description" content="한글·영어 타이핑 즉시 실시간 양방향 번역기">
+<meta name="theme-color" content="#1E3A8A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="한영번역기">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<style>
+:root {
+  --ground: #F4F5F7;
+  --card: #FFFFFF;
+  --fill: #ECEEF2;
+  --text: #111214;
+  --quiet: #666C76;
+  --faint: #98A0AB;
+  --key: #111214;
+  --on-key: #FFFFFF;
+  --user-bubble: #111214;
+  --user-text: #FFFFFF;
+  --user-time: rgba(255, 255, 255, 0.65);
+  --bot-bubble: #FFFFFF;
+  --quote-bg: #F4F5F7;
+  --quote-bar: #2563EB;
+  --accent: #2563EB;
+  --accent-soft: rgba(37, 99, 235, 0.1);
+  --green: #16A34A;
+  --red: #DC2626;
+  --shadow-float: 0 8px 28px rgba(0, 0, 0, 0.14);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #0F1115;
+    --card: #1A1D24;
+    --fill: rgba(255, 255, 255, 0.08);
+    --text: #F4F5F7;
+    --quiet: #A9B0BD;
+    --faint: #6F7685;
+    --key: #F4F5F7;
+    --on-key: #111214;
+    --user-bubble: #1F4E3D;
+    --user-text: #F4F7F5;
+    --user-time: rgba(244, 247, 245, 0.68);
+    --bot-bubble: #1C1F26;
+    --quote-bg: rgba(255, 255, 255, 0.06);
+    --quote-bar: #60A5FA;
+    --accent: #60A5FA;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --green: #4ADE80;
+    --red: #F87171;
+    --shadow-float: 0 10px 32px rgba(0, 0, 0, 0.45);
+  }
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--ground);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 780px;
+  margin: 0 auto;
+  background: var(--ground);
+}
+
+.header {
+  flex: 0 0 auto;
+  padding: 14px 16px 10px;
+  padding-top: max(14px, env(safe-area-inset-top));
+  background: var(--card);
+}
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.brand-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  flex: 0 0 auto;
+}
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+}
+.subtitle {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--quiet);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--green);
+  flex: 0 0 auto;
+}
+.icon-btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  height: 38px;
+  min-width: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.icon-btn:active { transform: scale(0.96); }
+.icon-btn.danger-text { color: var(--red); }
+
+.mode-strip {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 12px 0 2px;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.mode-strip::-webkit-scrollbar { display: none; }
+.mode-pill {
+  appearance: none;
+  border: 0;
+  flex: 0 0 auto;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
+}
+.mode-pill:active { transform: scale(0.96); }
+.mode-pill.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+
+.feed {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 16px 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  -webkit-overflow-scrolling: touch;
+}
+
+.empty-state {
+  margin: auto 0;
+  text-align: center;
+  padding: 28px 16px;
+}
+.empty-title {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.empty-desc {
+  margin: 0 0 16px;
+  font-size: 13.5px;
+  color: var(--quiet);
+  line-height: 1.5;
+}
+.sample-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 340px;
+  margin: 0 auto;
+}
+.sample-chip {
+  appearance: none;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.sample-chip:active { transform: scale(0.98); }
+
+.exchange {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  animation: fadeIn 180ms ease-out;
+}
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.bubble-row { display: flex; width: 100%; }
+.bubble-row.user { justify-content: flex-end; }
+.bubble-row.bot { justify-content: flex-start; }
+
+.user-bubble {
+  max-width: 82%;
+  background: var(--user-bubble);
+  color: var(--user-text);
+  padding: 10px 14px 8px;
+  border-radius: 18px 18px 4px 18px;
+}
+.user-text {
+  font-size: 15px;
+  line-height: 1.48;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.bubble-meta {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--user-time);
+}
+
+.bot-bubble {
+  max-width: 88%;
+  min-width: 210px;
+  background: var(--bot-bubble);
+  color: var(--text);
+  padding: 10px 12px;
+  border-radius: 18px 18px 18px 4px;
+}
+.quote-box {
+  background: var(--quote-bg);
+  border-left: 3px solid var(--quote-bar);
+  border-radius: 8px;
+  padding: 6px 10px;
+  margin-bottom: 10px;
+}
+.quote-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 2px;
+}
+.quote-text {
+  font-size: 12.5px;
+  color: var(--quiet);
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tr-block + .tr-block {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--fill);
+}
+.tr-lang {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.tr-text {
+  font-size: 15.5px;
+  line-height: 1.5;
+  font-weight: 500;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.tr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 9px;
+}
+.act-btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.act-btn:active { transform: scale(0.95); }
+.act-btn.primary {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.act-btn.delete {
+  color: var(--quiet);
+  margin-left: auto;
+}
+
+.preview-wrap {
+  flex: 0 0 auto;
+  padding: 0 12px 8px;
+  display: none;
+}
+.preview-wrap.show { display: block; }
+.preview-card {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 11px 13px;
+  box-shadow: var(--shadow-float);
+}
+.preview-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.preview-badge {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.preview-copy {
+  appearance: none;
+  border: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.preview-item + .preview-item {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--fill);
+}
+.preview-lang {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--quiet);
+  margin-bottom: 2px;
+}
+.preview-text {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+.preview-loading {
+  color: var(--faint);
+  font-size: 13.5px;
+}
+
+.composer {
+  flex: 0 0 auto;
+  background: var(--card);
+  padding: 10px 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.input-shell {
+  flex: 1 1 auto;
+  min-width: 0;
+  background: var(--fill);
+  border-radius: 22px;
+  padding: 4px 8px 4px 14px;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+}
+.input-shell:focus-within {
+  box-shadow: 0 0 0 2px var(--key);
+}
+textarea#inputText {
+  flex: 1 1 auto;
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 15.5px;
+  line-height: 1.42;
+  padding: 9px 0;
+  resize: none;
+  max-height: 120px;
+  min-height: 40px;
+}
+textarea#inputText::placeholder { color: var(--faint); }
+.clear-input {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  width: 32px;
+  height: 38px;
+  font-size: 18px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+}
+.clear-input.show { display: inline-flex; }
+.send-btn {
+  appearance: none;
+  border: 0;
+  background: var(--key);
+  color: var(--on-key);
+  height: 46px;
+  padding: 0 18px;
+  border-radius: 23px;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.send-btn:disabled { opacity: 0.35; cursor: default; }
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  z-index: 50;
+}
+.overlay.show { display: flex; }
+.dialog {
+  width: 100%;
+  max-width: 340px;
+  background: var(--card);
+  border-radius: 22px;
+  padding: 20px;
+  box-shadow: var(--shadow-float);
+}
+.dialog h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
+.dialog p { margin: 0 0 18px; font-size: 14px; color: var(--quiet); line-height: 1.5; }
+.dialog-actions { display: flex; gap: 8px; }
+.dialog-btn {
+  appearance: none;
+  border: 0;
+  flex: 1;
+  height: 44px;
+  border-radius: 14px;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dialog-btn.cancel { background: var(--fill); color: var(--text); }
+.dialog-btn.danger { background: var(--red); color: #FFFFFF; }
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 92px;
+  transform: translateX(-50%) translateY(10px);
+  background: var(--key);
+  color: var(--on-key);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 150ms ease-out, transform 150ms ease-out;
+  z-index: 60;
+  white-space: nowrap;
+}
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="header-row">
+      <div class="title-wrap">
+        <img src="/icon-192.png" alt="한영 실시간 번역기 아이콘" class="brand-icon">
+        <div>
+          <h1 class="title">한영 실시간 번역기</h1>
+          <p class="subtitle">
+            <span class="status-dot"></span>
+            <span id="statusText">타이핑하는 순간 자동 번역</span>
+          </p>
+        </div>
+      </div>
+      <button type="button" class="icon-btn danger-text" id="clearAllBtn">비우기</button>
+    </div>
+    <div class="mode-strip" id="modeStrip" role="tablist" aria-label="번역 방향">
+      <button type="button" class="mode-pill active" data-mode="auto">자동 (한↔영)</button>
+      <button type="button" class="mode-pill" data-mode="ko-en">한 → 영</button>
+      <button type="button" class="mode-pill" data-mode="en-ko">영 → 한</button>
+      <button type="button" class="mode-pill" data-mode="multi">한·영·스</button>
+      <button type="button" class="mode-pill" data-mode="ko-ja">한 ↔ 일</button>
+    </div>
+  </header>
+
+  <main class="feed" id="feed"></main>
+
+  <div class="preview-wrap" id="previewWrap">
+    <div class="preview-card">
+      <div class="preview-head">
+        <div class="preview-badge" id="previewBadge">실시간 번역</div>
+        <button type="button" class="preview-copy" id="previewCopyBtn">복사</button>
+      </div>
+      <div id="previewBody" class="preview-loading">번역 중...</div>
+    </div>
+  </div>
+
+  <footer class="composer">
+    <div class="input-shell">
+      <textarea id="inputText" rows="1" placeholder="한글이나 영어를 입력하면 바로 번역돼요"></textarea>
+      <button type="button" class="clear-input" id="clearInputBtn" aria-label="입력 지우기">×</button>
+    </div>
+    <button type="button" class="send-btn" id="sendBtn" disabled>전송</button>
+  </footer>
+</div>
+
+<div class="overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="dialog">
+    <h3 id="confirmTitle">대화 기록을 모두 비울까요?</h3>
+    <p>이 기기에 저장된 번역 기록이 모두 삭제돼요.</p>
+    <div class="dialog-actions">
+      <button type="button" class="dialog-btn cancel" id="cancelClearBtn">취소</button>
+      <button type="button" class="dialog-btn danger" id="confirmClearBtn">모두 비우기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const STORAGE_KEY_MSGS = "ko_en_tr_messages_v1";
+  const STORAGE_KEY_MODE = "ko_en_tr_mode_v1";
+
+  const LANG_META = {
+    ko: { name: "Korean", flag: "🇰🇷", tts: "ko-KR" },
+    en: { name: "English", flag: "🇺🇸", tts: "en-US" },
+    es: { name: "Spanish", flag: "🇪🇸", tts: "es-ES" },
+    ja: { name: "Japanese", flag: "🇯🇵", tts: "ja-JP" }
+  };
+
+  const SEED_MESSAGES = [
+    {
+      id: 1,
+      original: "안녕하세요! 내일 몇 시에 만나요?",
+      source_lang: "ko",
+      mode: "auto",
+      translations: [{ lang: "en", text: "Hello! What time are we meeting tomorrow?" }],
+      created_at: new Date().toISOString()
+    },
+    {
+      id: 2,
+      original: "Could we move our meeting to 3 PM?",
+      source_lang: "en",
+      mode: "auto",
+      translations: [{ lang: "ko", text: "회의 시간을 오후 3시로 옮길 수 있을까요?" }],
+      created_at: new Date().toISOString()
+    }
+  ];
+
+  const SAMPLES = [
+    "안녕하세요! 내일 몇 시에 만나요?",
+    "Can you check the updated schedule and let me know?",
+    "오늘 저녁에 시간 되시나요?"
+  ];
+
+  function loadMessages() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_MSGS);
+      if (raw === null) return SEED_MESSAGES.slice();
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return SEED_MESSAGES.slice();
+    }
+  }
+
+  function saveMessages(list) {
+    try {
+      localStorage.setItem(STORAGE_KEY_MSGS, JSON.stringify(list.slice(-150)));
+    } catch {}
+  }
+
+  function loadMode() {
+    try {
+      return localStorage.getItem(STORAGE_KEY_MODE) || "auto";
+    } catch {
+      return "auto";
+    }
+  }
+
+  function saveMode(mode) {
+    try {
+      localStorage.setItem(STORAGE_KEY_MODE, mode);
+    } catch {}
+  }
+
+  let state = {
+    mode: loadMode(),
+    messages: loadMessages(),
+    liveResult: null,
+    liveReqId: 0
+  };
+
+  const feedEl = document.getElementById("feed");
+  const modeStrip = document.getElementById("modeStrip");
+  const inputEl = document.getElementById("inputText");
+  const clearInputBtn = document.getElementById("clearInputBtn");
+  const sendBtn = document.getElementById("sendBtn");
+  const previewWrap = document.getElementById("previewWrap");
+  const previewBadge = document.getElementById("previewBadge");
+  const previewBody = document.getElementById("previewBody");
+  const previewCopyBtn = document.getElementById("previewCopyBtn");
+  const statusText = document.getElementById("statusText");
+  const clearAllBtn = document.getElementById("clearAllBtn");
+  const confirmOverlay = document.getElementById("confirmOverlay");
+  const cancelClearBtn = document.getElementById("cancelClearBtn");
+  const confirmClearBtn = document.getElementById("confirmClearBtn");
+  const toastEl = document.getElementById("toast");
+
+  let toastTimer = null;
+  let debounceTimer = null;
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1700);
+  }
+
+  function escapeHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function formatTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    return d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" });
+  }
+
+  async function copyText(text, label = "복사됐어요") {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        showToast(label);
+        return;
+      }
+    } catch {}
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand("copy"); } catch {}
+    document.body.removeChild(ta);
+    showToast(ok ? label : "번역문을 길게 눌러 복사해 주세요");
+  }
+
+  function speakText(text, langCode) {
+    if (!("speechSynthesis" in window)) {
+      showToast("이 브라우저는 음성 읽기를 지원하지 않아요");
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = (LANG_META[langCode] && LANG_META[langCode].tts) || "en-US";
+      utter.rate = 0.96;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      showToast("음성 재생에 실패했어요");
+    }
+  }
+
+  function updateModePills() {
+    modeStrip.querySelectorAll(".mode-pill").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.mode === state.mode);
+    });
+  }
+
+  function renderFeed() {
+    if (!state.messages.length) {
+      feedEl.innerHTML = `
+        <div class="empty-state">
+          <p class="empty-title">바로 입력해 보세요</p>
+          <p class="empty-desc">한글을 쓰면 영어로, 영어를 쓰면 한글로<br>타이핑하는 순간 실시간 번역돼요.</p>
+          <div class="sample-chips">
+            ${SAMPLES.map(s => `<button type="button" class="sample-chip" data-sample="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")}
+          </div>
+        </div>
+      `;
+      feedEl.querySelectorAll(".sample-chip").forEach(btn => {
+        btn.addEventListener("click", () => {
+          inputEl.value = btn.dataset.sample;
+          autoGrow();
+          sendCurrent();
+        });
+      });
+      return;
+    }
+
+    feedEl.innerHTML = state.messages.map(item => {
+      const trs = Array.isArray(item.translations) ? item.translations : [];
+      const trHtml = trs.map((tr, idx) => {
+        const meta = LANG_META[tr.lang] || { flag: "🌐", name: tr.lang };
+        return `
+          <div class="tr-block">
+            <div class="tr-lang"><span>${meta.flag}</span><span>${escapeHtml(meta.name)}</span></div>
+            <div class="tr-text">${escapeHtml(tr.text)}</div>
+            <div class="tr-actions">
+              <button type="button" class="act-btn primary" data-act="copy" data-id="${item.id}" data-idx="${idx}">복사</button>
+              <button type="button" class="act-btn" data-act="both" data-id="${item.id}" data-idx="${idx}">원문+번역</button>
+              <button type="button" class="act-btn" data-act="speak" data-id="${item.id}" data-idx="${idx}">듣기</button>
+              ${idx === trs.length - 1 ? `<button type="button" class="act-btn delete" data-act="delete" data-id="${item.id}">삭제</button>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+      const srcMeta = LANG_META[item.source_lang] || { name: "원문" };
+      return `
+        <section class="exchange" data-msg-id="${item.id}">
+          <div class="bubble-row user">
+            <div class="user-bubble">
+              <div class="user-text">${escapeHtml(item.original)}</div>
+              <div class="bubble-meta">${escapeHtml(formatTime(item.created_at))}</div>
+            </div>
+          </div>
+          <div class="bubble-row bot">
+            <div class="bot-bubble">
+              <div class="quote-box">
+                <div class="quote-label">You · ${escapeHtml(srcMeta.name)}</div>
+                <div class="quote-text">${escapeHtml(item.original)}</div>
+              </div>
+              ${trHtml}
+            </div>
+          </div>
+        </section>
+      `;
+    }).join("");
+
+    feedEl.querySelectorAll("[data-act]").forEach(btn => {
+      btn.addEventListener("click", () => handleMessageAction(btn));
+    });
+  }
+
+  function scrollToBottom() {
+    requestAnimationFrame(() => { feedEl.scrollTop = feedEl.scrollHeight; });
+  }
+
+  function handleMessageAction(btn) {
+    const act = btn.dataset.act;
+    const id = Number(btn.dataset.id);
+    const idx = Number(btn.dataset.idx || 0);
+    const item = state.messages.find(m => m.id === id);
+    if (!item) return;
+
+    if (act === "delete") {
+      state.messages = state.messages.filter(m => m.id !== id);
+      saveMessages(state.messages);
+      renderFeed();
+      showToast("삭제했어요");
+      return;
+    }
+
+    const tr = (item.translations || [])[idx];
+    if (!tr) return;
+
+    if (act === "copy") {
+      copyText(tr.text, "번역문을 복사했어요");
+    } else if (act === "both") {
+      copyText(`${item.original}\n\n${tr.text}`, "원문+번역을 복사했어요");
+    } else if (act === "speak") {
+      speakText(tr.text, tr.lang);
+    }
+  }
+
+  function autoGrow() {
+    inputEl.style.height = "auto";
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + "px";
+    clearInputBtn.classList.toggle("show", inputEl.value.length > 0);
+    sendBtn.disabled = inputEl.value.trim().length === 0;
+  }
+
+  function renderPreviewLoading() {
+    previewWrap.classList.add("show");
+    previewBadge.textContent = "실시간 번역 중...";
+    previewCopyBtn.style.visibility = "hidden";
+    previewBody.className = "preview-loading";
+    previewBody.textContent = "잠시만요...";
+  }
+
+  function renderPreview(data) {
+    state.liveResult = data;
+    const trs = data.translations || [];
+    if (!trs.length) {
+      previewWrap.classList.remove("show");
+      return;
+    }
+    previewWrap.classList.add("show");
+    previewBadge.textContent = "실시간 미리보기";
+    previewCopyBtn.style.visibility = "visible";
+    previewBody.className = "";
+    previewBody.innerHTML = trs.map(tr => {
+      const meta = LANG_META[tr.lang] || { flag: "🌐", name: tr.lang };
+      return `
+        <div class="preview-item">
+          <div class="preview-lang">${meta.flag} ${escapeHtml(meta.name)}</div>
+          <div class="preview-text">${escapeHtml(tr.text)}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  function hidePreview() {
+    clearTimeout(debounceTimer);
+    state.liveReqId++;
+    state.liveResult = null;
+    previewWrap.classList.remove("show");
+  }
+
+  async function requestLiveTranslate(text) {
+    const reqId = ++state.liveReqId;
+    renderPreviewLoading();
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, mode: state.mode })
+      });
+      const data = await res.json();
+      if (reqId !== state.liveReqId) return;
+      if (!res.ok || !data.ok) {
+        previewBadge.textContent = "번역 대기";
+        previewBody.className = "preview-loading";
+        previewBody.textContent = data.error || "번역 서버에 연결할 수 없어요";
+        return;
+      }
+      renderPreview(data);
+    } catch {
+      if (reqId !== state.liveReqId) return;
+      previewBadge.textContent = "오프라인";
+      previewBody.className = "preview-loading";
+      previewBody.textContent = "잠시 후 다시 시도해 주세요";
+    }
+  }
+
+  async function sendCurrent() {
+    const text = inputEl.value.trim();
+    if (!text) return;
+    hidePreview();
+    inputEl.value = "";
+    autoGrow();
+    statusText.textContent = "번역하는 중...";
+
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, mode: state.mode })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        showToast(data.error || "번역에 실패했어요");
+        inputEl.value = text;
+        autoGrow();
+      } else {
+        const item = {
+          id: Date.now(),
+          original: data.original || text,
+          source_lang: data.source_lang || "ko",
+          mode: state.mode,
+          translations: data.translations || [],
+          created_at: new Date().toISOString()
+        };
+        state.messages.push(item);
+        saveMessages(state.messages);
+        renderFeed();
+        scrollToBottom();
+      }
+    } catch {
+      showToast("네트워크 연결을 확인해 주세요");
+      inputEl.value = text;
+      autoGrow();
+    } finally {
+      statusText.textContent = "타이핑하는 순간 자동 번역";
+    }
+  }
+
+  modeStrip.querySelectorAll(".mode-pill").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const nextMode = btn.dataset.mode;
+      if (nextMode === state.mode) return;
+      state.mode = nextMode;
+      saveMode(nextMode);
+      updateModePills();
+      const text = inputEl.value.trim();
+      if (text) requestLiveTranslate(text);
+    });
+  });
+
+  inputEl.addEventListener("input", () => {
+    autoGrow();
+    const text = inputEl.value.trim();
+    clearTimeout(debounceTimer);
+    if (!text) {
+      hidePreview();
+      return;
+    }
+    debounceTimer = setTimeout(() => requestLiveTranslate(text), 240);
+  });
+
+  inputEl.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+      e.preventDefault();
+      sendCurrent();
+    }
+  });
+
+  clearInputBtn.addEventListener("click", () => {
+    inputEl.value = "";
+    autoGrow();
+    hidePreview();
+    inputEl.focus();
+  });
+
+  sendBtn.addEventListener("click", sendCurrent);
+
+  previewCopyBtn.addEventListener("click", () => {
+    if (!state.liveResult || !state.liveResult.translations) return;
+    const text = state.liveResult.translations.map(t => t.text).join("\n");
+    copyText(text, "실시간 번역을 복사했어요");
+  });
+
+  clearAllBtn.addEventListener("click", () => {
+    if (!state.messages.length) {
+      showToast("지울 기록이 없어요");
+      return;
+    }
+    confirmOverlay.classList.add("show");
+  });
+  cancelClearBtn.addEventListener("click", () => confirmOverlay.classList.remove("show"));
+  confirmOverlay.addEventListener("click", e => {
+    if (e.target === confirmOverlay) confirmOverlay.classList.remove("show");
+  });
+  confirmClearBtn.addEventListener("click", () => {
+    confirmOverlay.classList.remove("show");
+    state.messages = [];
+    saveMessages(state.messages);
+    renderFeed();
+    showToast("기록을 모두 비웠어요");
+  });
+
+  updateModePills();
+  renderFeed();
+  scrollToBottom();
+})();
+</script>
+</body>
+</html>
