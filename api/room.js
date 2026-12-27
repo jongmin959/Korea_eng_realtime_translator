@@ -30,14 +30,13 @@ function sanitizeRoom(raw) {
 
 function sanitizeLang(raw) {
   const code = String(raw || "ko").trim().toLowerCase().slice(0, 2);
-  return ["ko", "en", "ja", "es"].includes(code) ? code : "ko";
+  return ["ko", "en", "ja", "es", "de"].includes(code) ? code : "ko";
 }
 
 async function translateForRoom(text, senderLang) {
   const scriptLang = detectScriptLang(text);
-  const srcHint = ["ko", "en", "ja", "es"].includes(scriptLang) ? scriptLang : senderLang || "auto";
-  const allTargets = ["ko", "en", "ja"];
-  if (senderLang === "es") allTargets.push("es");
+  const srcHint = ["ko", "en", "ja", "es", "de"].includes(scriptLang) ? scriptLang : (senderLang || "auto");
+  const allTargets = ["ko", "en", "ja", "es", "de"];
 
   let detected = srcHint;
   const translations = [];
@@ -66,7 +65,7 @@ async function translateForRoom(text, senderLang) {
   }
 
   if (!detected || detected === "auto") {
-    detected = ["ko", "en", "ja", "es"].includes(scriptLang) ? scriptLang : senderLang || "ko";
+    detected = ["ko", "en", "ja", "es", "de"].includes(scriptLang) ? scriptLang : senderLang || "ko";
   }
   return { source_lang: detected, translations };
 }

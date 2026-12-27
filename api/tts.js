@@ -1,4 +1,4 @@
-const ALLOWED_LANGS = new Set(["ko", "en", "es", "ja"]);
+const ALLOWED_LANGS = new Set(["ko", "en", "ja", "es", "de"]);
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {

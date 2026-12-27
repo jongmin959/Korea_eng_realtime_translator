@@ -1,14 +1,32 @@
-const ALLOWED_MODES = new Set(["auto", "ko-en-ja", "ko-en", "en-ko", "multi", "ko-ja"]);
+const ALLOWED_LANGS = new Set(["ko", "en", "ja", "es", "de"]);
+const DEFAULT_TARGET_LANGS = ["ko", "en", "ja"];
 
 export function detectScriptLang(text) {
   const hangul = (text.match(/[\uac00-\ud7a3\u3131-\u318e]/g) || []).length;
   const kana = (text.match(/[\u3040-\u30ff]/g) || []).length;
   const cjk = (text.match(/[\u4e00-\u9fff]/g) || []).length;
+  const hasSpanishChars = /[áéíóúüñ¿¡]/i.test(text);
+  const hasGermanChars = /[äöüß]/i.test(text);
   const latin = (text.match(/[A-Za-z]/g) || []).length;
   if (hangul > 0 && (hangul >= latin * 0.25 || latin === 0)) return "ko";
   if (kana > 0 || (cjk > 0 && hangul === 0 && latin === 0)) return "ja";
-  if (latin > 0) return "en";
+  if (hasGermanChars && !hasSpanishChars) return "de";
+  if (hasSpanishChars && !hasGermanChars) return "es";
+  if (latin > 0) return "auto";
   return "auto";
+}
+
+export function sanitizeTargetLangs(raw) {
+  if (!Array.isArray(raw)) return DEFAULT_TARGET_LANGS.slice();
+  const out = [];
+  for (const item of raw) {
+    const code = String(item || "").trim().toLowerCase().slice(0, 2);
+    if (ALLOWED_LANGS.has(code) && !out.includes(code)) {
+      out.push(code);
+    }
+    if (out.length >= 4) break;
+  }
+  return out.length ? out : DEFAULT_TARGET_LANGS.slice();
 }
 
 export async function translateGtx(text, sl, tl) {
@@ -27,12 +45,12 @@ export async function translateGtx(text, sl, tl) {
   const translated = Array.isArray(data[0])
     ? data[0].map((part) => (part && part[0] ? part[0] : "")).join("").trim()
     : "";
-  const detected = typeof data[2] === "string" ? data[2] : sl;
+  const detected = typeof data[2] === "string" ? data[2].slice(0, 2).toLowerCase() : sl;
   return { text: translated, detected };
 }
 
 export async function translateMyMemory(text, sl, tl) {
-  const src = ["ko", "en", "es", "ja"].includes(sl) ? sl : "ko";
+  const src = ALLOWED_LANGS.has(sl) ? sl : "ko";
   const params = new URLSearchParams({ q: text, langpair: `${src}|${tl}` });
   const res = await fetch(`https://api.mymemory.translated.net/get?${params.toString()}`);
   if (!res.ok) throw new Error(`mm_${res.status}`);
@@ -54,9 +72,13 @@ export async function translateToTargets(text, srcHint, targets) {
       trText = out.text;
       if (out.detected && out.detected !== "auto") det = out.detected;
     } catch {
-      const out = await translateMyMemory(text, src === "auto" ? "ko" : src, tl);
-      trText = out.text;
-      if (out.detected) det = out.detected;
+      try {
+        const out = await translateMyMemory(text, src === "auto" ? "ko" : src, tl);
+        trText = out.text;
+        if (out.detected) det = out.detected;
+      } catch {
+        continue;
+      }
     }
     if (det && det !== "auto") detectedFinal = det;
     if (detectedFinal === tl) continue;
@@ -89,126 +111,49 @@ export default async function handler(req, res) {
   body = body || {};
 
   const rawText = typeof body.text === "string" ? body.text.trim() : "";
-  const mode = ALLOWED_MODES.has(body.mode) ? body.mode : "auto";
-
   if (!rawText) {
     return res.status(400).json({ ok: false, error: "empty_text" });
   }
   const text = rawText.slice(0, 2000);
   const scriptLang = detectScriptLang(text);
 
-  let src = "auto";
-  let targets = ["en"];
-
-  if (mode === "ko-en") {
-    src = "ko";
-    targets = ["en"];
-  } else if (mode === "en-ko") {
-    src = "en";
-    targets = ["ko"];
-  } else if (mode === "ko-ja") {
-    if (scriptLang === "ja") {
-      src = "ja";
-      targets = ["ko"];
-    } else {
-      src = "ko";
-      targets = ["ja"];
-    }
-  } else if (mode === "ko-en-ja") {
-    src = ["ko", "en", "ja"].includes(scriptLang) ? scriptLang : "auto";
-    if (src === "ko") targets = ["en", "ja"];
-    else if (src === "ja") targets = ["ko", "en"];
-    else if (src === "en") targets = ["ko", "ja"];
-    else targets = ["ko", "en", "ja"];
-  } else if (mode === "multi") {
-    src = ["ko", "en", "ja"].includes(scriptLang) ? scriptLang : "auto";
-    if (src === "ko") targets = ["en", "es"];
-    else if (src === "ja") targets = ["ko", "en"];
-    else targets = ["ko", "es"];
+  let selectedLangs;
+  if (Array.isArray(body.targets) && body.targets.length > 0) {
+    selectedLangs = sanitizeTargetLangs(body.targets);
   } else {
-    if (scriptLang === "ko") {
-      src = "ko";
-      targets = ["en"];
-    } else if (scriptLang === "ja") {
-      src = "ja";
-      targets = ["ko"];
-    } else if (scriptLang === "en") {
-      src = "en";
-      targets = ["ko"];
-    } else {
-      src = "auto";
-      targets = ["en"];
-    }
+    const mode = String(body.mode || "custom");
+    if (mode === "ko-en" || mode === "en-ko" || mode === "auto") selectedLangs = ["ko", "en"];
+    else if (mode === "ko-ja") selectedLangs = ["ko", "ja"];
+    else if (mode === "multi") selectedLangs = ["ko", "en", "es"];
+    else selectedLangs = DEFAULT_TARGET_LANGS.slice();
   }
 
+  const srcHint = scriptLang !== "auto" ? scriptLang : "auto";
+
   try {
-    const results = [];
-    let detectedFinal = src;
-
-    for (let tl of targets) {
-      let trText = "";
-      let det = src;
-      try {
-        const out = await translateGtx(text, src, tl);
-        trText = out.text;
-        if (out.detected && out.detected !== "auto") det = out.detected;
-      } catch {
-        const out = await translateMyMemory(text, src === "auto" ? "ko" : src, tl);
-        trText = out.text;
-        if (out.detected) det = out.detected;
-      }
-      detectedFinal = det || detectedFinal;
-
-      if (mode === "auto" && detectedFinal === tl) {
-        const altTl = tl === "ko" ? "en" : "ko";
-        try {
-          const out = await translateGtx(text, detectedFinal, altTl);
-          if (out.text) {
-            trText = out.text;
-            tl = altTl;
-          }
-        } catch {
-          // keep original translation
-        }
-      }
-
-      if (mode === "multi" && detectedFinal === "es" && tl === "es") {
-        if (!results.some((x) => x.lang === "en")) {
-          try {
-            const out = await translateGtx(text, "es", "en");
-            if (out.text) {
-              trText = out.text;
-              tl = "en";
-            }
-          } catch {
-            continue;
-          }
-        } else {
-          continue;
-        }
-      }
-
-      if (mode === "ko-en-ja" && detectedFinal === tl) {
-        continue;
-      }
-
-      if (trText && !results.some((x) => x.lang === tl)) {
-        results.push({ lang: tl, text: trText });
-      }
+    const { detectedFinal: detRaw, results } = await translateToTargets(text, srcHint, selectedLangs);
+    let detectedFinal = detRaw;
+    if (!detectedFinal || detectedFinal === "auto") {
+      detectedFinal = ALLOWED_LANGS.has(scriptLang) ? scriptLang : "ko";
     }
 
-    if (!detectedFinal || detectedFinal === "auto") {
-      detectedFinal = ["ko", "en", "es", "ja"].includes(scriptLang) ? scriptLang : "ko";
+    // Ensure at least one translation if user only picked the same language as input
+    if (results.length === 0) {
+      const fallback = selectedLangs.find((l) => l !== detectedFinal) || (detectedFinal === "en" ? "ko" : "en");
+      try {
+        const out = await translateGtx(text, detectedFinal, fallback);
+        if (out.text) results.push({ lang: fallback, text: out.text });
+      } catch {}
     }
 
     return res.status(200).json({
       ok: true,
       original: text,
       source_lang: detectedFinal,
-      mode,
+      targets: selectedLangs,
       translations: results,
     });
-  } catch (err) {
+  } catch {
     return res.status(502).json({
       ok: false,
       error: "번역 서버 응답이 잠시 지연되고 있어요. 다시 시도해 주세요.",
