@@ -293,15 +293,118 @@ html, body {
   color: #FFFFFF;
 }
 
+/* Kakao-style room list */
+.room-list-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 2px 4px;
+}
+.room-list-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+}
+.room-new-btn {
+  appearance: none;
+  border: 0;
+  background: var(--accent);
+  color: #FFFFFF;
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.room-new-btn:active { transform: scale(0.97); }
+.room-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--card);
+  border-radius: 16px;
+  padding: 13px 14px;
+  cursor: pointer;
+  transition: transform 120ms ease-out;
+}
+.room-card:active { transform: scale(0.985); }
+.room-card-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.room-card-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.room-card-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-card-count {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.room-card-msg {
+  font-size: 13px;
+  color: var(--quiet);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-card-side {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+.room-card-time {
+  font-size: 11px;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.room-del-btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--quiet);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
 /* Voice bar */
 .voice-bar {
   flex: 0 0 auto;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
   gap: 6px;
   padding: 8px 12px 0;
   background: var(--card);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.voice-bar::-webkit-scrollbar { display: none; }
 .voice-btn {
   appearance: none;
   border: 0;
@@ -790,6 +893,7 @@ textarea#inputText::placeholder { color: var(--faint); }
 
     <div class="room-bar" id="roomBar">
       <div class="room-info">
+        <button type="button" class="room-btn" id="roomListBackBtn">← 목록</button>
         <span class="room-code-pill" id="roomCodeBadge">#MAIN</span>
         <span class="room-me" id="roomMeLabel">내 설정</span>
       </div>
@@ -847,7 +951,9 @@ textarea#inputText::placeholder { color: var(--faint); }
   <div class="dialog">
     <h3 id="roomDialogTitle">대화방 & 내 프로필</h3>
     <p>같은 방 코드로 들어온 사람끼리 카톡처럼 실시간 자동 번역 대화를 할 수 있어요.</p>
-    <label class="field-label" for="roomCodeInput">방 코드 (영문·숫자)</label>
+    <label class="field-label" for="roomLabelInput">방 이름 (선택 · 내 목록 표시용)</label>
+    <input type="text" id="roomLabelInput" class="field-input" maxlength="24" placeholder="예: 도쿄 출장팀, 재식이형">
+    <label class="field-label" for="roomCodeInput">방 코드 (영문·숫자, 비우면 자동 생성)</label>
     <input type="text" id="roomCodeInput" class="field-input" maxlength="24" placeholder="예: GOLF12">
     <label class="field-label" for="myNameInput">내 닉네임</label>
     <input type="text" id="myNameInput" class="field-input" maxlength="24" placeholder="예: 종민">
@@ -880,6 +986,27 @@ textarea#inputText::placeholder { color: var(--faint); }
   const STORAGE_KEY_NAME = "ko_en_tr_name_v1";
   const STORAGE_KEY_LANG = "ko_en_tr_lang_v1";
   const STORAGE_KEY_ROOM = "ko_en_tr_room_v1";
+  const STORAGE_KEY_ROOMS = "ko_en_tr_rooms_v1";
+
+  function loadRoomList() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_ROOMS);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr : [];
+    } catch {
+      return [];
+    }
+  }
+  function saveRoomList(list) {
+    try { localStorage.setItem(STORAGE_KEY_ROOMS, JSON.stringify(list.slice(0, 60))); } catch {}
+  }
+  function generateRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let out = "R";
+    for (let i = 0; i < 5; i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
 
   const ALL_LANGS = ["ko", "en", "ja", "zh", "es", "de", "vi", "th"];
   const DEFAULT_TARGETS = ["ko", "en", "ja"];
@@ -999,6 +1126,7 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   const state = {
     tab: initialUrlRoom ? "room" : "solo",
+    roomView: initialUrlRoom ? "chat" : "list",
     targets: loadTargets(),
     autoSpeak: loadPref(STORAGE_KEY_AUTOSPEAK, "1") === "1",
     messages: loadMessages(),
@@ -1008,20 +1136,42 @@ textarea#inputText::placeholder { color: var(--faint); }
     myName: loadPref(STORAGE_KEY_NAME, "나"),
     myLang: loadPref(STORAGE_KEY_LANG, "ko"),
     roomCode: initialUrlRoom || sanitizeRoom(loadPref(STORAGE_KEY_ROOM, "MAIN")),
+    roomList: loadRoomList(),
     roomMessages: [],
     roomConfigured: true,
     roomLoading: false,
     roomLastId: 0
   };
 
+  function upsertRoomMeta(code, patch = {}) {
+    const c = sanitizeRoom(code);
+    const idx = state.roomList.findIndex(r => r.code === c);
+    const existing = idx >= 0 ? state.roomList[idx] : { code: c, name: "", lastMessage: "", lastSender: "", lastAt: "", count: 0 };
+    const updated = {
+      ...existing,
+      ...patch,
+      code: c,
+      name: (patch.name !== undefined && patch.name !== "") ? patch.name : (existing.name || "")
+    };
+    if (idx >= 0) state.roomList[idx] = updated;
+    else state.roomList.unshift(updated);
+    state.roomList.sort((a, b) => (Date.parse(b.lastAt || "") || 0) - (Date.parse(a.lastAt || "") || 0));
+    saveRoomList(state.roomList);
+  }
+
+  if (initialUrlRoom) upsertRoomMeta(initialUrlRoom);
+
   const feedEl = document.getElementById("feed");
   const langStrip = document.getElementById("langStrip");
   const langCountPill = document.getElementById("langCountPill");
   const roomBar = document.getElementById("roomBar");
+  const roomListBackBtn = document.getElementById("roomListBackBtn");
   const roomCodeBadge = document.getElementById("roomCodeBadge");
   const roomMeLabel = document.getElementById("roomMeLabel");
   const roomConfigBtn = document.getElementById("roomConfigBtn");
   const roomShareBtn = document.getElementById("roomShareBtn");
+  const voiceBar = document.getElementById("voiceBar");
+  const composerEl = document.querySelector(".composer");
   const tabSoloBtn = document.getElementById("tabSoloBtn");
   const tabRoomBtn = document.getElementById("tabRoomBtn");
   const inputEl = document.getElementById("inputText");
@@ -1048,6 +1198,7 @@ textarea#inputText::placeholder { color: var(--faint); }
   const cancelClearBtn = document.getElementById("cancelClearBtn");
   const confirmClearBtn = document.getElementById("confirmClearBtn");
   const roomOverlay = document.getElementById("roomOverlay");
+  const roomLabelInput = document.getElementById("roomLabelInput");
   const roomCodeInput = document.getElementById("roomCodeInput");
   const myNameInput = document.getElementById("myNameInput");
   const myLangSelect = document.getElementById("myLangSelect");
@@ -1178,34 +1329,166 @@ textarea#inputText::placeholder { color: var(--faint); }
   }
 
   function updateRoomHeader() {
-    roomCodeBadge.textContent = `#${state.roomCode}`;
+    const info = state.roomList.find(r => r.code === state.roomCode);
+    roomCodeBadge.textContent = info && info.name ? info.name : `#${state.roomCode}`;
     const meta = LANG_META[state.myLang] || LANG_META.ko;
     roomMeLabel.textContent = `${meta.flag} ${state.myName}`;
   }
 
   function updateTabUI() {
     const isRoom = state.tab === "room";
+    const isList = isRoom && state.roomView === "list";
     tabSoloBtn.classList.toggle("active", !isRoom);
     tabSoloBtn.setAttribute("aria-selected", !isRoom ? "true" : "false");
     tabRoomBtn.classList.toggle("active", isRoom);
     tabRoomBtn.setAttribute("aria-selected", isRoom ? "true" : "false");
-    langStrip.style.display = "flex";
-    roomBar.classList.toggle("show", isRoom);
+    langStrip.style.display = isList ? "none" : "flex";
+    roomBar.classList.toggle("show", isRoom && !isList);
+    voiceBar.style.display = isList ? "none" : "flex";
+    composerEl.style.display = isList ? "none" : "flex";
     hidePreview();
     if (isRoom) {
-      inputEl.placeholder = `${(LANG_META[state.myLang] || LANG_META.ko).koName}로 입력하면 상대 언어로 자동 번역돼요`;
-      statusText.textContent = `#${state.roomCode} 실시간 대화방`;
-      updateRoomHeader();
-      renderRoomFeed();
-      fetchRoomMessages(true);
-      startPolling();
+      if (isList) {
+        stopPolling();
+        statusText.textContent = `내 대화방 목록 (${state.roomList.length})`;
+        renderRoomList();
+        fetchRoomListFromServer();
+      } else {
+        inputEl.placeholder = `${(LANG_META[state.myLang] || LANG_META.ko).koName}로 입력하면 상대 언어로 자동 번역돼요`;
+        statusText.textContent = `#${state.roomCode} 실시간 대화방`;
+        updateRoomHeader();
+        renderRoomFeed();
+        fetchRoomMessages(true);
+        startPolling();
+        scrollToBottom();
+      }
     } else {
       stopPolling();
       inputEl.placeholder = "8개 언어로 편하게 입력해 보세요";
       statusText.textContent = "선택한 언어(기본 3개·최대 4개) 실시간 번역";
       renderSoloFeed();
+      scrollToBottom();
     }
-    scrollToBottom();
+  }
+
+  function formatRoomTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return "";
+    const now = new Date();
+    const sameDay = d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+    return sameDay
+      ? d.toLocaleTimeString("ko-KR", { hour: "numeric", minute: "2-digit" })
+      : `${d.getMonth() + 1}/${d.getDate()}`;
+  }
+
+  async function fetchRoomListFromServer() {
+    try {
+      const res = await fetch("/api/room?list=1");
+      const data = await res.json();
+      if (data.configured === false) {
+        state.roomConfigured = false;
+        renderRoomList();
+        return;
+      }
+      state.roomConfigured = true;
+      if (!res.ok || !data.ok || !Array.isArray(data.rooms)) return;
+      for (const sr of data.rooms) {
+        upsertRoomMeta(sr.room_code, {
+          lastMessage: sr.last_message || "",
+          lastSender: sr.last_sender || "",
+          lastAt: sr.last_at || "",
+          count: Number(sr.message_count || 0)
+        });
+      }
+      if (state.tab === "room" && state.roomView === "list") {
+        statusText.textContent = `내 대화방 목록 (${state.roomList.length})`;
+        renderRoomList();
+      }
+    } catch {}
+  }
+
+  function enterRoom(code, name = "") {
+    const nextRoom = sanitizeRoom(code);
+    state.roomCode = nextRoom;
+    state.roomView = "chat";
+    state.roomMessages = [];
+    state.roomLastId = 0;
+    upsertRoomMeta(nextRoom, name ? { name } : {});
+    savePref(STORAGE_KEY_ROOM, nextRoom);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("room", nextRoom);
+      window.history.replaceState({}, "", url.toString());
+    } catch {}
+    updateTabUI();
+  }
+
+  function renderRoomList() {
+    const headHtml = `
+      <div class="room-list-head">
+        <span class="room-list-title">💬 대화방 히스토리 (${state.roomList.length})</span>
+        <button type="button" class="room-new-btn" id="newRoomBtn">+ 새 대화방</button>
+      </div>
+    `;
+    if (!state.roomList.length) {
+      feedEl.innerHTML = headHtml + `
+        <div class="empty-state">
+          <p class="empty-title">아직 열린 대화방이 없어요</p>
+          <p class="empty-desc"><b>+ 새 대화방</b>을 눌러 방을 만들고 초대 링크를 보내면<br>카톡처럼 사람마다 따로 히스토리가 남아요.</p>
+        </div>
+      `;
+    } else {
+      const cardsHtml = state.roomList.map(r => {
+        const title = r.name ? `${escapeHtml(r.name)} (#${escapeHtml(r.code)})` : `#${escapeHtml(r.code)}`;
+        const preview = r.lastMessage
+          ? `${r.lastSender ? escapeHtml(r.lastSender) + ": " : ""}${escapeHtml(r.lastMessage)}`
+          : "아직 대화가 없어요 · 탭해서 입장";
+        return `
+          <div class="room-card" data-open-room="${escapeHtml(r.code)}">
+            <div class="room-card-main">
+              <div class="room-card-top">
+                <span class="room-card-title">${title}</span>
+                ${r.count ? `<span class="room-card-count">${r.count}</span>` : ""}
+              </div>
+              <div class="room-card-msg">${preview}</div>
+            </div>
+            <div class="room-card-side">
+              <span class="room-card-time">${escapeHtml(formatRoomTime(r.lastAt))}</span>
+              <button type="button" class="room-del-btn" data-remove-room="${escapeHtml(r.code)}" aria-label="목록에서 빼기">×</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+      feedEl.innerHTML = headHtml + cardsHtml;
+    }
+
+    const newBtn = document.getElementById("newRoomBtn");
+    if (newBtn) {
+      newBtn.addEventListener("click", () => {
+        roomLabelInput.value = "";
+        roomCodeInput.value = generateRoomCode();
+        myNameInput.value = state.myName;
+        myLangSelect.value = state.myLang;
+        roomOverlay.classList.add("show");
+      });
+    }
+    feedEl.querySelectorAll("[data-open-room]").forEach(card => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("[data-remove-room]")) return;
+        enterRoom(card.dataset.openRoom);
+      });
+    });
+    feedEl.querySelectorAll("[data-remove-room]").forEach(btn => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const code = btn.dataset.removeRoom;
+        state.roomList = state.roomList.filter(r => r.code !== code);
+        saveRoomList(state.roomList);
+        renderRoomList();
+        showToast(`#${code} 방을 목록에서 뺐어요`);
+      });
+    });
   }
 
   function renderSoloFeed() {
@@ -1493,6 +1776,15 @@ textarea#inputText::placeholder { color: var(--faint); }
       if (full) {
         state.roomMessages = incoming;
         state.roomLastId = incoming.length ? Number(incoming[incoming.length - 1].id || 0) : 0;
+        if (incoming.length) {
+          const tail = incoming[incoming.length - 1];
+          upsertRoomMeta(state.roomCode, {
+            lastMessage: tail.original || "",
+            lastSender: tail.sender_name || "",
+            lastAt: tail.created_at || "",
+            count: incoming.length
+          });
+        }
         renderRoomFeed();
         scrollToBottom();
       } else if (incoming.length > 0) {
@@ -1501,9 +1793,15 @@ textarea#inputText::placeholder { color: var(--faint); }
         if (fresh.length > 0) {
           state.roomMessages.push(...fresh);
           state.roomLastId = Number(fresh[fresh.length - 1].id || state.roomLastId);
+          const latest = fresh[fresh.length - 1];
+          upsertRoomMeta(state.roomCode, {
+            lastMessage: latest.original || "",
+            lastSender: latest.sender_name || "",
+            lastAt: latest.created_at || "",
+            count: state.roomMessages.length
+          });
           renderRoomFeed();
           scrollToBottom();
-          const latest = fresh[fresh.length - 1];
           if (state.autoSpeak && latest.sender_id !== state.uid) {
             const myTr = (latest.translations || []).find(t => t.lang === state.myLang);
             if (myTr) speakText(myTr.text, myTr.lang);
@@ -1575,6 +1873,12 @@ textarea#inputText::placeholder { color: var(--faint); }
             state.roomMessages.push(data.item);
             state.roomLastId = Math.max(state.roomLastId, Number(data.item.id || 0));
           }
+          upsertRoomMeta(state.roomCode, {
+            lastMessage: data.item.original || text,
+            lastSender: data.item.sender_name || state.myName,
+            lastAt: data.item.created_at || new Date().toISOString(),
+            count: state.roomMessages.length
+          });
           renderRoomFeed();
           scrollToBottom();
         }
@@ -1631,7 +1935,15 @@ textarea#inputText::placeholder { color: var(--faint); }
   }
 
   tabSoloBtn.addEventListener("click", () => { state.tab = "solo"; updateTabUI(); });
-  tabRoomBtn.addEventListener("click", () => { state.tab = "room"; updateTabUI(); });
+  tabRoomBtn.addEventListener("click", () => {
+    state.tab = "room";
+    state.roomView = "list";
+    updateTabUI();
+  });
+  roomListBackBtn.addEventListener("click", () => {
+    state.roomView = "list";
+    updateTabUI();
+  });
 
   langStrip.querySelectorAll(".mode-pill").forEach(btn => {
     btn.addEventListener("click", () => {
@@ -1695,6 +2007,8 @@ textarea#inputText::placeholder { color: var(--faint); }
   });
 
   roomConfigBtn.addEventListener("click", () => {
+    const info = state.roomList.find(r => r.code === state.roomCode);
+    roomLabelInput.value = (info && info.name) || "";
     roomCodeInput.value = state.roomCode;
     myNameInput.value = state.myName;
     myLangSelect.value = state.myLang;
@@ -1703,27 +2017,18 @@ textarea#inputText::placeholder { color: var(--faint); }
   roomCancelBtn.addEventListener("click", () => roomOverlay.classList.remove("show"));
   roomOverlay.addEventListener("click", e => { if (e.target === roomOverlay) roomOverlay.classList.remove("show"); });
   roomSaveBtn.addEventListener("click", () => {
-    const nextRoom = sanitizeRoom(roomCodeInput.value);
+    const rawCode = (roomCodeInput.value || "").trim();
+    const nextRoom = rawCode ? sanitizeRoom(rawCode) : generateRoomCode();
+    const nextLabel = (roomLabelInput.value || "").trim().slice(0, 24);
     const nextName = (myNameInput.value || "").trim().slice(0, 24) || "나";
     const nextLang = myLangSelect.value || "ko";
-    state.roomCode = nextRoom;
     state.myName = nextName;
     state.myLang = nextLang;
-    state.roomMessages = [];
-    state.roomLastId = 0;
-    savePref(STORAGE_KEY_ROOM, nextRoom);
     savePref(STORAGE_KEY_NAME, nextName);
     savePref(STORAGE_KEY_LANG, nextLang);
-    try {
-      const url = new URL(window.location.href);
-      url.searchParams.set("room", nextRoom);
-      window.history.replaceState({}, "", url.toString());
-    } catch {}
     roomOverlay.classList.remove("show");
-    updateRoomHeader();
-    renderRoomFeed();
-    fetchRoomMessages(true);
-    showToast(`#${nextRoom} 방으로 입장했어요`);
+    enterRoom(nextRoom, nextLabel);
+    showToast(`${nextLabel || "#" + nextRoom} 방으로 입장했어요`);
   });
 
   roomShareBtn.addEventListener("click", () => {

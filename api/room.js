@@ -65,6 +65,44 @@ export default async function handler(req, res) {
 
   try {
     if (req.method === "GET") {
+      if (req.query && req.query.list === "1") {
+        const params = new URLSearchParams({
+          select: "id,room_code,sender_name,original,created_at",
+          order: "id.desc",
+          limit: "500",
+        });
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/translator_messages?${params.toString()}`, {
+          headers: supabaseHeaders(),
+        });
+        if (!r.ok) {
+          const errText = await r.text();
+          return res.status(502).json({ ok: false, configured: true, error: `db_list_${r.status}`, detail: errText.slice(0, 200) });
+        }
+        const rows = await r.json();
+        const map = new Map();
+        if (Array.isArray(rows)) {
+          for (const row of rows) {
+            const code = sanitizeRoom(row.room_code);
+            if (!map.has(code)) {
+              map.set(code, {
+                room_code: code,
+                last_message: String(row.original || "").slice(0, 80),
+                last_sender: String(row.sender_name || ""),
+                last_at: row.created_at || "",
+                message_count: 1,
+              });
+            } else {
+              map.get(code).message_count += 1;
+            }
+          }
+        }
+        return res.status(200).json({
+          ok: true,
+          configured: true,
+          rooms: Array.from(map.values()),
+        });
+      }
+
       const room = sanitizeRoom(req.query && req.query.room);
       const afterRaw = Number((req.query && req.query.after) || 0);
       const after = Number.isFinite(afterRaw) && afterRaw > 0 ? Math.floor(afterRaw) : 0;
