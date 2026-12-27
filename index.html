@@ -1195,6 +1195,8 @@ textarea#inputText::placeholder { color: var(--faint); }
     <input type="email" id="profEmailInput" class="field-input" maxlength="100" placeholder="example@gmail.com">
     <label class="field-label" for="profPhoneInput" id="lblProfPhone">전화번호</label>
     <input type="tel" id="profPhoneInput" class="field-input" maxlength="30" placeholder="010-1234-5678">
+    <label class="field-label" for="profPwInput" id="lblProfPw">비밀번호 (가입 시 필수 · 수정 시 비우면 유지)</label>
+    <input type="password" id="profPwInput" class="field-input" maxlength="64" placeholder="6자리 이상 입력">
     <label class="field-label" for="profUiLangSelect" id="lblProfUiLang">앱 표시 언어</label>
     <select id="profUiLangSelect" class="field-select">
       <option value="ko">🇰🇷 한국어</option>
@@ -1207,6 +1209,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       <option value="th">🇹🇭 ภาษาไทย</option>
     </select>
     <div class="dialog-actions">
+      <button type="button" class="dialog-btn cancel" id="profLoginBtn">이메일 로그인</button>
       <button type="button" class="dialog-btn cancel" id="profCancelBtn">닫기</button>
       <button type="button" class="dialog-btn primary" id="profSaveBtn">저장</button>
     </div>
@@ -2798,6 +2801,8 @@ textarea#inputText::placeholder { color: var(--faint); }
   const profNickInput = document.getElementById("profNickInput");
   const profEmailInput = document.getElementById("profEmailInput");
   const profPhoneInput = document.getElementById("profPhoneInput");
+  const profPwInput = document.getElementById("profPwInput");
+  const profLoginBtn = document.getElementById("profLoginBtn");
   const profUiLangSelect = document.getElementById("profUiLangSelect");
   const profSaveBtn = document.getElementById("profSaveBtn");
   const profCancelBtn = document.getElementById("profCancelBtn");
@@ -2864,29 +2869,80 @@ textarea#inputText::placeholder { color: var(--faint); }
   profSaveBtn.addEventListener("click", async () => {
     const name = (profNameInput.value || "").trim();
     const nickname = (profNickInput.value || "").trim();
-    const email = (profEmailInput.value || "").trim();
+    const email = (profEmailInput.value || "").trim().toLowerCase();
     const phone = (profPhoneInput.value || "").trim();
+    const password = (profPwInput ? profPwInput.value : "").trim();
     const uiLang = profUiLangSelect.value || "ko";
     if (!name || !nickname || !email) {
       showToast("이름, 닉네임, 이메일은 필수예요");
       return;
     }
-    myProfile = { name, nickname, email, phone, uiLang };
-    saveJsonPref(STORAGE_KEY_PROFILE, myProfile);
-    state.myName = nickname;
-    savePref(STORAGE_KEY_NAME, nickname);
-    applyUiLang(uiLang);
-    updateRoomHeader();
-    profileOverlay.classList.remove("show");
-    showToast(`${nickname}님 프로필 저장 완료!`);
+    if (!myProfile && password.length < 4) {
+      showToast("가입 시 비밀번호(4자리 이상)를 입력해 주세요");
+      return;
+    }
     try {
-      await fetch("/api/room", {
+      const pr = await fetch("/api/room", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "profile", uid: state.uid, name, nickname, email, phone, uiLang })
+        body: JSON.stringify({ action: "profile", uid: state.uid, name, nickname, email, phone, password, uiLang })
       });
-    } catch {}
+      const pd = await pr.json();
+      if (!pr.ok || !pd.ok) {
+        showToast(pd.error === "password_required" ? "비밀번호를 입력해 주세요" : "저장하지 못했어요");
+        return;
+      }
+      myProfile = pd.profile || { name, nickname, email, phone, uiLang };
+      saveJsonPref(STORAGE_KEY_PROFILE, myProfile);
+      state.myName = nickname;
+      savePref(STORAGE_KEY_NAME, nickname);
+      if (profPwInput) profPwInput.value = "";
+      applyUiLang(uiLang);
+      updateRoomHeader();
+      profileOverlay.classList.remove("show");
+      showToast(`${nickname}님 프로필 저장 완료!`);
+    } catch {
+      showToast("네트워크를 확인해 주세요");
+    }
   });
+
+  if (profLoginBtn) {
+    profLoginBtn.addEventListener("click", async () => {
+      const email = (profEmailInput.value || "").trim().toLowerCase();
+      const password = (profPwInput ? profPwInput.value : "").trim();
+      if (!email || !password) {
+        showToast("이메일과 비밀번호를 입력해 주세요");
+        return;
+      }
+      try {
+        const lr = await fetch("/api/room", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "login", email, password })
+        });
+        const ld = await lr.json();
+        if (!lr.ok || !ld.ok) {
+          showToast("이메일 또는 비밀번호가 맞지 않아요");
+          return;
+        }
+        myProfile = ld.profile;
+        if (ld.uid) {
+          state.uid = ld.uid;
+          savePref(STORAGE_KEY_UID, ld.uid);
+        }
+        saveJsonPref(STORAGE_KEY_PROFILE, myProfile);
+        state.myName = myProfile.nickname || state.myName;
+        savePref(STORAGE_KEY_NAME, state.myName);
+        if (profPwInput) profPwInput.value = "";
+        applyUiLang(myProfile.uiLang || currentUiLang);
+        updateRoomHeader();
+        profileOverlay.classList.remove("show");
+        showToast(`${state.myName}님 로그인 완료!`);
+      } catch {
+        showToast("네트워크를 확인해 주세요");
+      }
+    });
+  }
 
   pinPromptCancelBtn.addEventListener("click", () => {
     pinPromptOverlay.classList.remove("show");

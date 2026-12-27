@@ -255,15 +255,83 @@ export default async function handler(req, res) {
 
       const action = body.action || "send";
 
+      if (action === "login") {
+        const email = String(body.email || "").trim().toLowerCase().slice(0, 100);
+        const password = String(body.password || "").trim();
+        if (!email || !password) {
+          return res.status(400).json({ ok: false, configured: true, error: "missing_credentials" });
+        }
+        const params = new URLSearchParams({
+          select: "sender_id,translations",
+          room_code: "eq.__USERS__",
+          order: "id.desc",
+          limit: "200",
+        });
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/translator_messages?${params.toString()}`, {
+          headers: supabaseHeaders(),
+        });
+        if (!r.ok) {
+          return res.status(502).json({ ok: false, configured: true, error: `db_login_${r.status}` });
+        }
+        const rows = await r.json();
+        const wantHash = hashPin(email, password);
+        const hit = (Array.isArray(rows) ? rows : []).find(row => {
+          const trs = Array.isArray(row.translations) ? row.translations : [];
+          const p = trs.find(t => t && t.lang === "_profile");
+          return p && String(p.email || "").trim().toLowerCase() === email && p.pw_hash === wantHash;
+        });
+        if (!hit) {
+          return res.status(401).json({ ok: false, configured: true, error: "invalid_login" });
+        }
+        const p = hit.translations.find(t => t && t.lang === "_profile") || {};
+        return res.status(200).json({
+          ok: true,
+          configured: true,
+          uid: hit.sender_id,
+          profile: {
+            name: p.name || "",
+            nickname: p.nickname || "",
+            email: p.email || email,
+            phone: p.phone || "",
+            uiLang: p.uiLang || "ko",
+          },
+        });
+      }
+
       if (action === "profile") {
         const uid = String(body.uid || "anon").slice(0, 64);
         const name = String(body.name || "").trim().slice(0, 40);
         const nickname = String(body.nickname || "").trim().slice(0, 24);
-        const email = String(body.email || "").trim().slice(0, 100);
+        const email = String(body.email || "").trim().toLowerCase().slice(0, 100);
         const phone = String(body.phone || "").trim().slice(0, 30);
+        const password = String(body.password || "").trim();
         const uiLang = sanitizeLang(body.uiLang || "ko");
         if (!name || !nickname || !email) {
           return res.status(400).json({ ok: false, configured: true, error: "missing_profile_fields" });
+        }
+        let existingPwHash = "";
+        try {
+          const ep = new URLSearchParams({
+            select: "translations",
+            room_code: "eq.__USERS__",
+            sender_id: `eq.${uid}`,
+            order: "id.desc",
+            limit: "1",
+          });
+          const er = await fetch(`${SUPABASE_URL}/rest/v1/translator_messages?${ep.toString()}`, {
+            headers: supabaseHeaders(),
+          });
+          if (er.ok) {
+            const erows = await er.json();
+            const ep0 = erows && erows[0] && Array.isArray(erows[0].translations)
+              ? erows[0].translations.find(t => t && t.lang === "_profile")
+              : null;
+            if (ep0 && ep0.pw_hash) existingPwHash = ep0.pw_hash;
+          }
+        } catch {}
+        const pwHash = password ? hashPin(email, password) : existingPwHash;
+        if (!pwHash) {
+          return res.status(400).json({ ok: false, configured: true, error: "password_required" });
         }
         await fetch(
           `${SUPABASE_URL}/rest/v1/translator_messages?room_code=eq.__USERS__&sender_id=eq.${encodeURIComponent(uid)}`,
@@ -279,7 +347,7 @@ export default async function handler(req, res) {
             sender_lang: uiLang,
             original: name,
             source_lang: uiLang,
-            translations: [{ lang: "_profile", name, nickname, email, phone, uiLang }],
+            translations: [{ lang: "_profile", name, nickname, email, phone, uiLang, pw_hash: pwHash }],
           }),
         });
         if (!r.ok) {
