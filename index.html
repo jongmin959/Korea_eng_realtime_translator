@@ -727,10 +727,10 @@ html, body {
   border: 0;
   background: var(--fill);
   color: var(--text);
-  width: 44px;
+  width: 40px;
   height: 44px;
-  border-radius: 22px;
-  font-size: 18px;
+  border-radius: 20px;
+  font-size: 17px;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -741,6 +741,45 @@ html, body {
 .attach-btn.has-file {
   background: var(--accent-soft);
   color: var(--accent);
+}
+.img-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.9);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.img-lightbox.open { display: flex; }
+.img-lightbox img {
+  max-width: 100%;
+  max-height: 78dvh;
+  border-radius: 12px;
+  object-fit: contain;
+}
+.img-lightbox-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 16px;
+}
+.img-lightbox-btn {
+  appearance: none;
+  border: 0;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 999px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.img-lightbox-btn.primary {
+  background: #2563EB;
 }
 .attach-preview-bar {
   display: none;
@@ -1069,8 +1108,10 @@ textarea#inputText::placeholder { color: var(--faint); }
       <button type="button" class="attach-remove" id="attachRemoveBtn" aria-label="첨부 취소">×</button>
     </div>
     <div class="composer-row">
-      <input type="file" id="fileInput" hidden accept="image/*,.pdf,.txt,.csv,.md,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.zip">
-      <button type="button" class="attach-btn" id="attachBtn" aria-label="파일 첨부" title="사진·파일 첨부">📎</button>
+      <input type="file" id="imageInput" hidden accept="image/*">
+      <input type="file" id="fileInput" hidden accept=".pdf,.txt,.csv,.md,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.zip,image/*">
+      <button type="button" class="attach-btn" id="imageBtn" aria-label="사진 첨부" title="사진·이미지 첨부">🖼️</button>
+      <button type="button" class="attach-btn" id="attachBtn" aria-label="파일 첨부" title="파일 첨부">📎</button>
       <div class="input-shell">
         <textarea id="inputText" rows="1" placeholder="8개 언어로 편하게 입력해 보세요"></textarea>
         <button type="button" class="clear-input" id="clearInputBtn" aria-label="입력 지우기">×</button>
@@ -1078,6 +1119,14 @@ textarea#inputText::placeholder { color: var(--faint); }
       <button type="button" class="send-btn" id="sendBtn" disabled>전송</button>
     </div>
   </footer>
+</div>
+
+<div class="img-lightbox" id="imgLightbox" role="dialog" aria-modal="true">
+  <img id="imgLightboxImg" src="" alt="이미지 미리보기">
+  <div class="img-lightbox-actions">
+    <a class="img-lightbox-btn primary" id="imgLightboxDl" href="" download="">저장</a>
+    <button type="button" class="img-lightbox-btn" id="imgLightboxClose">닫기</button>
+  </div>
 </div>
 
 <div class="overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
@@ -1323,7 +1372,13 @@ textarea#inputText::placeholder { color: var(--faint); }
   const clearInputBtn = document.getElementById("clearInputBtn");
   const sendBtn = document.getElementById("sendBtn");
   const attachBtn = document.getElementById("attachBtn");
+  const imageBtn = document.getElementById("imageBtn");
+  const imageInput = document.getElementById("imageInput");
   const fileInput = document.getElementById("fileInput");
+  const imgLightbox = document.getElementById("imgLightbox");
+  const imgLightboxImg = document.getElementById("imgLightboxImg");
+  const imgLightboxDl = document.getElementById("imgLightboxDl");
+  const imgLightboxClose = document.getElementById("imgLightboxClose");
   const attachPreviewBar = document.getElementById("attachPreviewBar");
   const attachPreviewLeft = document.getElementById("attachPreviewLeft");
   const attachRemoveBtn = document.getElementById("attachRemoveBtn");
@@ -1339,9 +1394,11 @@ textarea#inputText::placeholder { color: var(--faint); }
   function clearPendingFile() {
     state.pendingFile = null;
     if (fileInput) fileInput.value = "";
+    if (imageInput) imageInput.value = "";
     attachPreviewBar.classList.remove("show");
     attachPreviewLeft.innerHTML = "";
     attachBtn.classList.remove("has-file");
+    if (imageBtn) imageBtn.classList.remove("has-file");
     autoGrow();
   }
 
@@ -1360,7 +1417,13 @@ textarea#inputText::placeholder { color: var(--faint); }
       </div>
     `;
     attachPreviewBar.classList.add("show");
-    attachBtn.classList.add("has-file");
+    if (isImg && imageBtn) {
+      imageBtn.classList.add("has-file");
+      attachBtn.classList.remove("has-file");
+    } else {
+      attachBtn.classList.add("has-file");
+      if (imageBtn) imageBtn.classList.remove("has-file");
+    }
     autoGrow();
   }
 
@@ -1372,9 +1435,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     if (isImg) {
       return `
         <div class="msg-attach">
-          <a href="${safeUrl}" download="${safeName}" target="_blank" rel="noopener">
-            <img src="${safeUrl}" alt="${safeName}">
-          </a>
+          <img src="${safeUrl}" alt="${safeName}" data-lightbox-src="${safeUrl}" data-lightbox-name="${safeName}">
         </div>
       `;
     }
@@ -2253,19 +2314,17 @@ textarea#inputText::placeholder { color: var(--faint); }
     }
   });
 
-  attachBtn.addEventListener("click", () => fileInput.click());
-  attachRemoveBtn.addEventListener("click", clearPendingFile);
-  fileInput.addEventListener("change", async () => {
-    const file = fileInput.files && fileInput.files[0];
+  async function handlePickedFile(inputElPicked) {
+    const file = inputElPicked && inputElPicked.files && inputElPicked.files[0];
     if (!file) return;
     if (!file.type.startsWith("image/") && file.size > 2 * 1024 * 1024) {
       showToast("파일은 2MB 이하만 첨부할 수 있어요");
-      fileInput.value = "";
+      inputElPicked.value = "";
       return;
     }
     if (file.type.startsWith("image/") && file.size > 10 * 1024 * 1024) {
       showToast("이미지는 10MB 이하만 첨부할 수 있어요");
-      fileInput.value = "";
+      inputElPicked.value = "";
       return;
     }
     const isTextLike = /\.(txt|md|csv)$/i.test(file.name) || (file.type && file.type.startsWith("text/"));
@@ -2276,19 +2335,37 @@ textarea#inputText::placeholder { color: var(--faint); }
         autoGrow();
         requestLiveTranslate(inputEl.value.trim());
         showToast("문서 내용을 입력창에 불러왔어요");
-        fileInput.value = "";
+        inputElPicked.value = "";
         return;
       } catch {}
     }
     const packed = await compressImageIfNeeded(file);
     if (!packed || !packed.data_url || packed.data_url.length > 3200000) {
       showToast("파일 크기가 커서 첨부하지 못했어요");
-      fileInput.value = "";
+      inputElPicked.value = "";
       return;
     }
     state.pendingFile = packed;
     renderPendingFile();
     showToast(`${packed.name} 첨부됨`);
+  }
+
+  attachBtn.addEventListener("click", () => fileInput.click());
+  imageBtn.addEventListener("click", () => imageInput.click());
+  attachRemoveBtn.addEventListener("click", clearPendingFile);
+  fileInput.addEventListener("change", () => handlePickedFile(fileInput));
+  imageInput.addEventListener("change", () => handlePickedFile(imageInput));
+  feedEl.addEventListener("click", (e) => {
+    const img = e.target && e.target.closest ? e.target.closest("[data-lightbox-src]") : null;
+    if (!img) return;
+    imgLightboxImg.src = img.dataset.lightboxSrc;
+    imgLightboxDl.href = img.dataset.lightboxSrc;
+    imgLightboxDl.setAttribute("download", img.dataset.lightboxName || "image.jpg");
+    imgLightbox.classList.add("open");
+  });
+  imgLightboxClose.addEventListener("click", () => imgLightbox.classList.remove("open"));
+  imgLightbox.addEventListener("click", (e) => {
+    if (e.target === imgLightbox) imgLightbox.classList.remove("open");
   });
 
   clearInputBtn.addEventListener("click", () => {
