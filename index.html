@@ -1044,9 +1044,22 @@ textarea#inputText::placeholder { color: var(--faint); }
         </div>
       </div>
       <div class="header-actions">
+        <button type="button" class="icon-btn" id="profileBtn" title="프로필/회원정보">👤</button>
         <button type="button" class="icon-btn tts-on" id="autoSpeakBtn" aria-pressed="true">🔊 자동</button>
         <button type="button" class="icon-btn danger-text" id="clearAllBtn">비우기</button>
       </div>
+    </div>
+
+    <div class="mode-strip" id="uiLangBar" role="group" aria-label="앱 표시 언어" style="padding-top:2px;padding-bottom:6px;">
+      <span class="lang-count-pill" id="uiLangBadge">🌐 UI</span>
+      <button type="button" class="mode-pill ui-pill active" data-ui-lang="ko">🇰🇷 한국어</button>
+      <button type="button" class="mode-pill ui-pill" data-ui-lang="en">🇺🇸 EN</button>
+      <button type="button" class="mode-pill ui-pill" data-ui-lang="ja">🇯🇵 日本語</button>
+      <button type="button" class="mode-pill ui-pill" data-ui-lang="zh">🇨🇳 中文</button>
+      <button type="button" class="mode-pill ui-pill" data-ui-lang="es">🇪🇸 ES</button>
+      <button type="button" class="mode-pill ui-pill" data-ui-lang="de">🇩🇪 DE</button>
+      <button type="button" class="mode-pill ui-pill" data-ui-lang="vi">🇻🇳 VI</button>
+      <button type="button" class="mode-pill ui-pill" data-ui-lang="th">🇹🇭 TH</button>
     </div>
 
     <div class="tab-switch" role="tablist" aria-label="화면 전환">
@@ -1143,14 +1156,16 @@ textarea#inputText::placeholder { color: var(--faint); }
 <div class="overlay" id="roomOverlay" role="dialog" aria-modal="true" aria-labelledby="roomDialogTitle">
   <div class="dialog">
     <h3 id="roomDialogTitle">대화방 & 내 프로필</h3>
-    <p>같은 방 코드로 들어온 사람끼리 카톡처럼 실시간 자동 번역 대화를 할 수 있어요.</p>
-    <label class="field-label" for="roomLabelInput">방 이름 (선택 · 내 목록 표시용)</label>
+    <p id="roomDialogDesc">같은 방 코드로 들어온 사람끼리 카톡처럼 실시간 자동 번역 대화를 할 수 있어요.</p>
+    <label class="field-label" for="roomLabelInput" id="lblRoomName">방 이름 (선택 · 내 목록 표시용)</label>
     <input type="text" id="roomLabelInput" class="field-input" maxlength="24" placeholder="예: 도쿄 출장팀, 재식이형">
-    <label class="field-label" for="roomCodeInput">방 코드 (영문·숫자, 비우면 자동 생성)</label>
+    <label class="field-label" for="roomCodeInput" id="lblRoomCode">방 코드 (영문·숫자, 비우면 자동 생성)</label>
     <input type="text" id="roomCodeInput" class="field-input" maxlength="24" placeholder="예: GOLF12">
-    <label class="field-label" for="myNameInput">내 닉네임</label>
+    <label class="field-label" for="roomPinInput" id="lblRoomPin">방 비밀번호 (선택 · 4~12자리, 비우면 공개방)</label>
+    <input type="password" id="roomPinInput" class="field-input" maxlength="20" placeholder="예: 1234 (비워두면 누구나 입장)">
+    <label class="field-label" for="myNameInput" id="lblMyNick">내 닉네임 (언제든 변경 가능)</label>
     <input type="text" id="myNameInput" class="field-input" maxlength="24" placeholder="예: 종민">
-    <label class="field-label" for="myLangSelect">내가 주로 쓰는 언어</label>
+    <label class="field-label" for="myLangSelect" id="lblMyLang">내가 주로 쓰는 언어</label>
     <select id="myLangSelect" class="field-select">
       <option value="ko">🇰🇷 한국어</option>
       <option value="en">🇺🇸 English</option>
@@ -1164,6 +1179,48 @@ textarea#inputText::placeholder { color: var(--faint); }
     <div class="dialog-actions">
       <button type="button" class="dialog-btn cancel" id="roomCancelBtn">닫기</button>
       <button type="button" class="dialog-btn primary" id="roomSaveBtn">저장·입장</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="profileOverlay" role="dialog" aria-modal="true" aria-labelledby="profileDialogTitle">
+  <div class="dialog">
+    <h3 id="profileDialogTitle">회원가입 · 내 프로필</h3>
+    <p id="profileDialogDesc">간단한 정보만 입력하면 바로 시작할 수 있어요. 닉네임은 언제든 바꿀 수 있어요.</p>
+    <label class="field-label" for="profNameInput" id="lblProfName">이름</label>
+    <input type="text" id="profNameInput" class="field-input" maxlength="40" placeholder="예: 김종민">
+    <label class="field-label" for="profNickInput" id="lblProfNick">닉네임 (언제든 변경 가능)</label>
+    <input type="text" id="profNickInput" class="field-input" maxlength="24" placeholder="예: 빠델킬러">
+    <label class="field-label" for="profEmailInput" id="lblProfEmail">이메일 주소</label>
+    <input type="email" id="profEmailInput" class="field-input" maxlength="100" placeholder="example@gmail.com">
+    <label class="field-label" for="profPhoneInput" id="lblProfPhone">전화번호</label>
+    <input type="tel" id="profPhoneInput" class="field-input" maxlength="30" placeholder="010-1234-5678">
+    <label class="field-label" for="profUiLangSelect" id="lblProfUiLang">앱 표시 언어</label>
+    <select id="profUiLangSelect" class="field-select">
+      <option value="ko">🇰🇷 한국어</option>
+      <option value="en">🇺🇸 English</option>
+      <option value="ja">🇯🇵 日本語</option>
+      <option value="zh">🇨🇳 中文</option>
+      <option value="es">🇪🇸 Español</option>
+      <option value="de">🇩🇪 Deutsch</option>
+      <option value="vi">🇻🇳 Tiếng Việt</option>
+      <option value="th">🇹🇭 ภาษาไทย</option>
+    </select>
+    <div class="dialog-actions">
+      <button type="button" class="dialog-btn cancel" id="profCancelBtn">닫기</button>
+      <button type="button" class="dialog-btn primary" id="profSaveBtn">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="pinPromptOverlay" role="dialog" aria-modal="true" aria-labelledby="pinPromptTitle">
+  <div class="dialog">
+    <h3 id="pinPromptTitle">🔒 비밀번호가 있는 방이에요</h3>
+    <p id="pinPromptDesc">이 방에 입장하려면 비밀번호를 입력해 주세요.</p>
+    <input type="password" id="pinPromptInput" class="field-input" maxlength="20" placeholder="비밀번호 입력">
+    <div class="dialog-actions">
+      <button type="button" class="dialog-btn cancel" id="pinPromptCancelBtn">취소</button>
+      <button type="button" class="dialog-btn primary" id="pinPromptSubmitBtn">입장</button>
     </div>
   </div>
 </div>
@@ -1716,7 +1773,8 @@ textarea#inputText::placeholder { color: var(--faint); }
           lastMessage: sr.last_message || "",
           lastSender: sr.last_sender || "",
           lastAt: sr.last_at || "",
-          count: Number(sr.message_count || 0)
+          count: Number(sr.message_count || 0),
+          locked: Boolean(sr.locked)
         });
       }
       if (state.tab === "room" && state.roomView === "list") {
@@ -1742,6 +1800,14 @@ textarea#inputText::placeholder { color: var(--faint); }
     updateTabUI();
   }
 
+  function linkifyHtml(str) {
+    const escaped = escapeHtml(str || "");
+    return escaped.replace(/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi, (match) => {
+      const href = /^https?:\/\//i.test(match) ? match : `https://${match}`;
+      return `<a href="${href}" target="_blank" rel="noopener noreferrer" style="color:#60A5FA;text-decoration:underline;word-break:break-all;">${match}</a>`;
+    });
+  }
+
   function renderRoomList() {
     const headHtml = `
       <div class="room-list-head">
@@ -1758,7 +1824,8 @@ textarea#inputText::placeholder { color: var(--faint); }
       `;
     } else {
       const cardsHtml = state.roomList.map(r => {
-        const title = r.name ? `${escapeHtml(r.name)} (#${escapeHtml(r.code)})` : `#${escapeHtml(r.code)}`;
+        const lockIcon = r.locked ? "🔒 " : "";
+        const title = r.name ? `${lockIcon}${escapeHtml(r.name)} (#${escapeHtml(r.code)})` : `${lockIcon}#${escapeHtml(r.code)}`;
         const preview = r.lastMessage
           ? `${r.lastSender ? escapeHtml(r.lastSender) + ": " : ""}${escapeHtml(r.lastMessage)}`
           : "아직 대화가 없어요 · 탭해서 입장";
@@ -1855,7 +1922,7 @@ textarea#inputText::placeholder { color: var(--faint); }
         <section class="exchange" data-msg-id="${item.id}">
           <div class="bubble-row user">
             <div class="user-bubble">
-              ${!isOnlyAtt ? `<div class="user-text">${escapeHtml(item.original)}</div>` : ""}
+              ${!isOnlyAtt ? `<div class="user-text">${linkifyHtml(item.original)}</div>` : ""}
               ${soloAttHtml}
               <div class="bubble-meta">${escapeHtml(formatTime(item.created_at))}</div>
             </div>
@@ -1865,7 +1932,7 @@ textarea#inputText::placeholder { color: var(--faint); }
             <div class="bot-bubble">
               <div class="quote-box">
                 <div class="quote-label">You · ${escapeHtml(srcMeta.name)}</div>
-                <div class="quote-text">${escapeHtml(item.original)}</div>
+                <div class="quote-text">${linkifyHtml(item.original)}</div>
               </div>
               ${trHtml}
             </div>
@@ -1932,7 +1999,7 @@ textarea#inputText::placeholder { color: var(--faint); }
           <section class="exchange" data-room-msg-id="${msg.id}">
             <div class="bubble-row user">
               <div class="user-bubble">
-                ${!isOnlyAtt ? `<div class="user-text">${escapeHtml(msg.original)}</div>` : ""}
+                ${!isOnlyAtt ? `<div class="user-text">${linkifyHtml(msg.original)}</div>` : ""}
                 ${attachHtml}
                 ${previewHtml ? `<div class="user-sub-tr">${previewHtml}</div>` : ""}
                 <div class="bubble-meta">${escapeHtml(msg.sender_name || state.myName)} · ${escapeHtml(formatTime(msg.created_at))}</div>
@@ -1964,7 +2031,7 @@ textarea#inputText::placeholder { color: var(--faint); }
             <div class="bot-bubble">
               ${!isOnlyAtt ? `<div class="quote-box">
                 <div class="quote-label">원문 (${escapeHtml(srcMeta.name)})</div>
-                <div class="quote-text">${escapeHtml(msg.original)}</div>
+                <div class="quote-text">${linkifyHtml(msg.original)}</div>
               </div>` : ""}
               ${attachHtml}
               ${trHtml}
@@ -2091,7 +2158,8 @@ textarea#inputText::placeholder { color: var(--faint); }
     state.roomLoading = true;
     try {
       const after = full ? 0 : state.roomLastId;
-      const res = await fetch(`/api/room?room=${encodeURIComponent(state.roomCode)}&after=${after}`);
+      const curPin = roomPins[state.roomCode] || "";
+      const res = await fetch(`/api/room?room=${encodeURIComponent(state.roomCode)}&after=${after}&pin=${encodeURIComponent(curPin)}`);
       const data = await res.json();
       if (data.configured === false) {
         state.roomConfigured = false;
@@ -2099,8 +2167,17 @@ textarea#inputText::placeholder { color: var(--faint); }
         renderRoomFeed();
         return;
       }
+      if (res.status === 403 && data.locked) {
+        stopPolling();
+        pendingUnlockRoom = state.roomCode;
+        pinPromptInput.value = "";
+        pinPromptOverlay.classList.add("show");
+        showToast(data.error === "wrong_pin" ? "비밀번호가 틀렸어요" : "비밀번호가 필요한 방이에요");
+        return;
+      }
       state.roomConfigured = true;
       if (!res.ok || !data.ok) return;
+      if (typeof data.owner_id === "string") state.roomOwnerId = data.owner_id;
       const incoming = Array.isArray(data.messages) ? data.messages : [];
       if (full) {
         state.roomMessages = incoming;
@@ -2182,6 +2259,7 @@ textarea#inputText::placeholder { color: var(--faint); }
           body: JSON.stringify({
             action: "send",
             room: state.roomCode,
+            pin: roomPins[state.roomCode] || "",
             senderId: state.uid,
             senderName: state.myName,
             senderLang: state.myLang,
@@ -2420,25 +2498,50 @@ textarea#inputText::placeholder { color: var(--faint); }
     const info = state.roomList.find(r => r.code === state.roomCode);
     roomLabelInput.value = (info && info.name) || "";
     roomCodeInput.value = state.roomCode;
+    if (roomPinInput) roomPinInput.value = roomPins[state.roomCode] || "";
     myNameInput.value = state.myName;
     myLangSelect.value = state.myLang;
     roomOverlay.classList.add("show");
   });
   roomCancelBtn.addEventListener("click", () => roomOverlay.classList.remove("show"));
   roomOverlay.addEventListener("click", e => { if (e.target === roomOverlay) roomOverlay.classList.remove("show"); });
-  roomSaveBtn.addEventListener("click", () => {
+  roomSaveBtn.addEventListener("click", async () => {
     const rawCode = (roomCodeInput.value || "").trim();
     const nextRoom = rawCode ? sanitizeRoom(rawCode) : generateRoomCode();
     const nextLabel = (roomLabelInput.value || "").trim().slice(0, 24);
+    const nextPin = roomPinInput ? (roomPinInput.value || "").trim() : "";
+    const oldPin = roomPins[nextRoom] || "";
     const nextName = (myNameInput.value || "").trim().slice(0, 24) || "나";
     const nextLang = myLangSelect.value || "ko";
     state.myName = nextName;
     state.myLang = nextLang;
     savePref(STORAGE_KEY_NAME, nextName);
     savePref(STORAGE_KEY_LANG, nextLang);
+    if (myProfile) {
+      myProfile.nickname = nextName;
+      saveJsonPref(STORAGE_KEY_PROFILE, myProfile);
+      applyUiLang(currentUiLang);
+    }
+    if (nextPin || oldPin) {
+      try {
+        const pr = await fetch("/api/room", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "set_pin", room: nextRoom, pin: nextPin, oldPin, senderId: state.uid })
+        });
+        const pd = await pr.json();
+        if (pr.ok && pd.ok) {
+          if (nextPin) roomPins[nextRoom] = nextPin;
+          else delete roomPins[nextRoom];
+          saveJsonPref(STORAGE_KEY_PINS, roomPins);
+        } else if (pr.status === 403) {
+          showToast("기존 방 비밀번호가 달라서 변경하지 못했어요");
+        }
+      } catch {}
+    }
     roomOverlay.classList.remove("show");
     enterRoom(nextRoom, nextLabel);
-    showToast(`${nextLabel || "#" + nextRoom} 방으로 입장했어요`);
+    showToast(`${nextPin ? "🔒 " : ""}${nextLabel || "#" + nextRoom} 방으로 입장했어요`);
   });
 
   roomShareBtn.addEventListener("click", () => {
@@ -2456,6 +2559,10 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   clearAllBtn.addEventListener("click", () => {
     if (state.tab === "room") {
+      if (state.roomOwnerId && state.roomOwnerId !== state.uid) {
+        showToast("방 개설자만 대화방을 지울 수 있어요");
+        return;
+      }
       if (!state.roomConfigured || !state.roomMessages.length) {
         showToast("지울 대화가 없어요");
         return;
@@ -2478,11 +2585,15 @@ textarea#inputText::placeholder { color: var(--faint); }
     confirmOverlay.classList.remove("show");
     if (state.tab === "room") {
       try {
-        await fetch("/api/room", {
+        const cr = await fetch("/api/room", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ action: "clear", room: state.roomCode })
+          body: JSON.stringify({ action: "clear", room: state.roomCode, pin: roomPins[state.roomCode] || "", senderId: state.uid })
         });
+        if (cr.status === 403) {
+          showToast("방 개설자만 대화방을 지울 수 있어요");
+          return;
+        }
         state.roomMessages = [];
         state.roomLastId = 0;
         renderRoomFeed();
@@ -2655,9 +2766,147 @@ textarea#inputText::placeholder { color: var(--faint); }
     }
   });
 
+  const STORAGE_KEY_PROFILE = "ko_en_tr_profile_v1";
+  const STORAGE_KEY_PINS = "ko_en_tr_pins_v1";
+  const STORAGE_KEY_UI_LANG = "ko_en_tr_ui_lang_v1";
+
+  function loadJsonPref(k, fb) {
+    try { const raw = localStorage.getItem(k); return raw ? JSON.parse(raw) : fb; } catch { return fb; }
+  }
+  function saveJsonPref(k, v) {
+    try { localStorage.setItem(k, JSON.stringify(v)); } catch {}
+  }
+  const roomPins = loadJsonPref(STORAGE_KEY_PINS, {});
+  let myProfile = loadJsonPref(STORAGE_KEY_PROFILE, null);
+  let currentUiLang = loadPref(STORAGE_KEY_UI_LANG, "ko");
+  let pendingUnlockRoom = null;
+
+  const UI_I18N = {
+    ko: { solo: "내 번역", room: "💬 함께 대화", back: "← 목록", cfg: "설정", share: "초대 링크", clear: "비우기", send: "전송", phSolo: "8개 언어로 편하게 입력해 보세요", sub: "타이핑·음성 입력 즉시 번역", autoOn: "🔊 자동", autoOff: "🔇 꺼짐", profTitle: "회원가입 · 내 프로필", profDesc: "간단한 정보만 입력하면 바로 시작할 수 있어요. 닉네임은 언제든 바꿀 수 있어요.", name: "이름", nick: "닉네임 (언제든 변경 가능)", email: "이메일 주소", phone: "전화번호", uiLang: "앱 표시 언어", save: "저장", close: "닫기", roomTitle: "대화방 & 내 프로필", roomPin: "방 비밀번호 (선택 · 비우면 공개방)", enter: "입장", cancel: "취소", pinTitle: "🔒 비밀번호가 있는 방이에요", pinDesc: "입장하려면 비밀번호를 입력해 주세요." },
+    en: { solo: "Translate", room: "💬 Group Chat", back: "← Rooms", cfg: "Settings", share: "Invite Link", clear: "Clear", send: "Send", phSolo: "Type in any of 8 languages", sub: "Instant typing & voice translation", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Sign Up · Profile", profDesc: "Fill in basic info to start. You can change your nickname anytime.", name: "Full Name", nick: "Nickname (editable anytime)", email: "Email Address", phone: "Phone Number", uiLang: "App Language", save: "Save", close: "Close", roomTitle: "Room & Profile", roomPin: "Room Password (optional)", enter: "Enter", cancel: "Cancel", pinTitle: "🔒 Password Protected Room", pinDesc: "Enter the room password to join." },
+    ja: { solo: "翻訳", room: "💬 グループ会話", back: "← 一覧", cfg: "設定", share: "招待リンク", clear: "消去", send: "送信", phSolo: "8言語で自由に入力してください", sub: "入力・音声を即時翻訳", autoOn: "🔊 自動", autoOff: "🔇 オフ", profTitle: "会員登録・プロフィール", profDesc: "基本情報を入力してすぐ始められます。ニックネームはいつでも変更可能です。", name: "お名前", nick: "ニックネーム（いつでも変更可）", email: "メールアドレス", phone: "電話番号", uiLang: "アプリ表示言語", save: "保存", close: "閉じる", roomTitle: "ルーム＆プロフィール", roomPin: "ルームパスワード（任意）", enter: "入室", cancel: "キャンセル", pinTitle: "🔒 パスワード付きルーム", pinDesc: "入室するにはパスワードを入力してください。" },
+    zh: { solo: "翻译", room: "💬 群聊", back: "← 列表", cfg: "设置", share: "邀请链接", clear: "清空", send: "发送", phSolo: "支持8种语言输入", sub: "文字·语音即时翻译", autoOn: "🔊 自动", autoOff: "🔇 关闭", profTitle: "注册 · 个人资料", profDesc: "填写基本信息即可开始，昵称随时可修改。", name: "姓名", nick: "昵称（随时可改）", email: "电子邮箱", phone: "电话号码", uiLang: "应用显示语言", save: "保存", close: "关闭", roomTitle: "聊天室与资料", roomPin: "房间密码（可选）", enter: "进入", cancel: "取消", pinTitle: "🔒 需要密码", pinDesc: "请输入房间密码以进入。" },
+    es: { solo: "Traducir", room: "💬 Chat Grupal", back: "← Salas", cfg: "Ajustes", share: "Invitar", clear: "Borrar", send: "Enviar", phSolo: "Escribe en cualquiera de 8 idiomas", sub: "Traducción instantánea de voz y texto", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Registro · Perfil", profDesc: "Completa tus datos básicos. Puedes cambiar tu apodo cuando quieras.", name: "Nombre", nick: "Apodo (editable)", email: "Correo electrónico", phone: "Teléfono", uiLang: "Idioma de la app", save: "Guardar", close: "Cerrar", roomTitle: "Sala y Perfil", roomPin: "Contraseña de sala (opcional)", enter: "Entrar", cancel: "Cancelar", pinTitle: "🔒 Sala protegida", pinDesc: "Introduce la contraseña para entrar." },
+    de: { solo: "Übersetzen", room: "💬 Gruppenchat", back: "← Räume", cfg: "Optionen", share: "Einladen", clear: "Leeren", send: "Senden", phSolo: "In 8 Sprachen eingeben", sub: "Sofortige Text- & Sprachübersetzung", autoOn: "🔊 Auto", autoOff: "🔇 Aus", profTitle: "Registrieren · Profil", profDesc: "Basisdaten eingeben. Spitzname jederzeit änderbar.", name: "Name", nick: "Spitzname (jederzeit änderbar)", email: "E-Mail-Adresse", phone: "Telefonnummer", uiLang: "App-Sprache", save: "Speichern", close: "Schließen", roomTitle: "Raum & Profil", roomPin: "Raum-Passwort (optional)", enter: "Beitreten", cancel: "Abbrechen", pinTitle: "🔒 Passwortgeschützt", pinDesc: "Bitte Raum-Passwort eingeben." },
+    vi: { solo: "Dịch", room: "💬 Trò chuyện", back: "← Danh sách", cfg: "Cài đặt", share: "Mời", clear: "Xóa", send: "Gửi", phSolo: "Nhập bằng 8 ngôn ngữ", sub: "Dịch ngay khi nhập & nói", autoOn: "🔊 Tự động", autoOff: "🔇 Tắt", profTitle: "Đăng ký · Hồ sơ", profDesc: "Nhập thông tin cơ bản. Đổi biệt danh bất cứ lúc nào.", name: "Họ tên", nick: "Biệt danh (có thể đổi)", email: "Email", phone: "Số điện thoại", uiLang: "Ngôn ngữ ứng dụng", save: "Lưu", close: "Đóng", roomTitle: "Phòng & Hồ sơ", roomPin: "Mật khẩu phòng (tùy chọn)", enter: "Vào", cancel: "Hủy", pinTitle: "🔒 Phòng có mật khẩu", pinDesc: "Nhập mật khẩu để vào phòng." },
+    th: { solo: "แปลภาษา", room: "💬 แชทกลุ่ม", back: "← รายการ", cfg: "ตั้งค่า", share: "ลิงก์เชิญ", clear: "ล้าง", send: "ส่ง", phSolo: "พิมพ์ได้ทั้ง 8 ภาษา", sub: "แปลข้อความและเสียงทันที", autoOn: "🔊 อัตโนมัติ", autoOff: "🔇 ปิด", profTitle: "สมัครสมาชิก · โปรไฟล์", profDesc: "กรอกข้อมูลพื้นฐาน เปลี่ยนชื่อเล่นได้ตลอดเวลา", name: "ชื่อ", nick: "ชื่อเล่น (เปลี่ยนได้ตลอด)", email: "อีเมล", phone: "เบอร์โทร", uiLang: "ภาษาของแอป", save: "บันทึก", close: "ปิด", roomTitle: "ห้องแชทและโปรไฟล์", roomPin: "รหัสผ่านห้อง (ไม่บังคับ)", enter: "เข้าห้อง", cancel: "ยกเลิก", pinTitle: "🔒 ห้องนี้มีรหัสผ่าน", pinDesc: "กรุณากรอกรหัสผ่านเพื่อเข้าห้อง" }
+  };
+
+  const profileBtn = document.getElementById("profileBtn");
+  const profileOverlay = document.getElementById("profileOverlay");
+  const profNameInput = document.getElementById("profNameInput");
+  const profNickInput = document.getElementById("profNickInput");
+  const profEmailInput = document.getElementById("profEmailInput");
+  const profPhoneInput = document.getElementById("profPhoneInput");
+  const profUiLangSelect = document.getElementById("profUiLangSelect");
+  const profSaveBtn = document.getElementById("profSaveBtn");
+  const profCancelBtn = document.getElementById("profCancelBtn");
+  const roomPinInput = document.getElementById("roomPinInput");
+  const pinPromptOverlay = document.getElementById("pinPromptOverlay");
+  const pinPromptInput = document.getElementById("pinPromptInput");
+  const pinPromptCancelBtn = document.getElementById("pinPromptCancelBtn");
+  const pinPromptSubmitBtn = document.getElementById("pinPromptSubmitBtn");
+
+  function applyUiLang(lang) {
+    const code = UI_I18N[lang] ? lang : "ko";
+    currentUiLang = code;
+    savePref(STORAGE_KEY_UI_LANG, code);
+    const t = UI_I18N[code];
+    document.querySelectorAll(".ui-pill").forEach(b => b.classList.toggle("active", b.dataset.uiLang === code));
+    tabSoloBtn.textContent = t.solo;
+    tabRoomBtn.textContent = t.room;
+    roomListBackBtn.textContent = t.back;
+    roomConfigBtn.textContent = t.cfg;
+    roomShareBtn.textContent = t.share;
+    clearAllBtn.textContent = t.clear;
+    sendBtn.textContent = t.send;
+    if (state.tab === "solo") {
+      inputEl.placeholder = t.phSolo;
+      statusText.textContent = t.sub;
+    }
+    autoSpeakBtn.textContent = state.autoSpeak ? t.autoOn : t.autoOff;
+    document.getElementById("profileDialogTitle").textContent = t.profTitle;
+    document.getElementById("profileDialogDesc").textContent = t.profDesc;
+    document.getElementById("lblProfName").textContent = t.name;
+    document.getElementById("lblProfNick").textContent = t.nick;
+    document.getElementById("lblProfEmail").textContent = t.email;
+    document.getElementById("lblProfPhone").textContent = t.phone;
+    document.getElementById("lblProfUiLang").textContent = t.uiLang;
+    profSaveBtn.textContent = t.save;
+    profCancelBtn.textContent = t.close;
+    document.getElementById("roomDialogTitle").textContent = t.roomTitle;
+    document.getElementById("lblRoomPin").textContent = t.roomPin;
+    document.getElementById("pinPromptTitle").textContent = t.pinTitle;
+    document.getElementById("pinPromptDesc").textContent = t.pinDesc;
+    pinPromptSubmitBtn.textContent = t.enter;
+    pinPromptCancelBtn.textContent = t.cancel;
+    if (profileBtn) {
+      profileBtn.textContent = myProfile && myProfile.nickname ? `👤 ${myProfile.nickname}` : "👤 가입";
+    }
+  }
+
+  document.querySelectorAll(".ui-pill").forEach(btn => {
+    btn.addEventListener("click", () => applyUiLang(btn.dataset.uiLang));
+  });
+
+  if (profileBtn) {
+    profileBtn.addEventListener("click", () => {
+      profNameInput.value = (myProfile && myProfile.name) || "";
+      profNickInput.value = (myProfile && myProfile.nickname) || state.myName || "";
+      profEmailInput.value = (myProfile && myProfile.email) || "";
+      profPhoneInput.value = (myProfile && myProfile.phone) || "";
+      profUiLangSelect.value = currentUiLang;
+      profileOverlay.classList.add("show");
+    });
+  }
+  profCancelBtn.addEventListener("click", () => profileOverlay.classList.remove("show"));
+  profileOverlay.addEventListener("click", e => { if (e.target === profileOverlay) profileOverlay.classList.remove("show"); });
+  profSaveBtn.addEventListener("click", async () => {
+    const name = (profNameInput.value || "").trim();
+    const nickname = (profNickInput.value || "").trim();
+    const email = (profEmailInput.value || "").trim();
+    const phone = (profPhoneInput.value || "").trim();
+    const uiLang = profUiLangSelect.value || "ko";
+    if (!name || !nickname || !email) {
+      showToast("이름, 닉네임, 이메일은 필수예요");
+      return;
+    }
+    myProfile = { name, nickname, email, phone, uiLang };
+    saveJsonPref(STORAGE_KEY_PROFILE, myProfile);
+    state.myName = nickname;
+    savePref(STORAGE_KEY_NAME, nickname);
+    applyUiLang(uiLang);
+    updateRoomHeader();
+    profileOverlay.classList.remove("show");
+    showToast(`${nickname}님 프로필 저장 완료!`);
+    try {
+      await fetch("/api/room", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "profile", uid: state.uid, name, nickname, email, phone, uiLang })
+      });
+    } catch {}
+  });
+
+  pinPromptCancelBtn.addEventListener("click", () => {
+    pinPromptOverlay.classList.remove("show");
+    pendingUnlockRoom = null;
+  });
+  pinPromptSubmitBtn.addEventListener("click", async () => {
+    const code = pendingUnlockRoom || state.roomCode;
+    const pin = (pinPromptInput.value || "").trim();
+    if (!pin) { showToast("비밀번호를 입력해 주세요"); return; }
+    roomPins[code] = pin;
+    saveJsonPref(STORAGE_KEY_PINS, roomPins);
+    pinPromptOverlay.classList.remove("show");
+    pinPromptInput.value = "";
+    fetchRoomMessages(true);
+  });
+
   updateAutoSpeakUI();
   updateLangPills();
   updateTabUI();
+  applyUiLang(currentUiLang);
 })();
 </script>
 </body>

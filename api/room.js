@@ -1,3 +1,4 @@
+import crypto from "crypto";
 import { detectScriptLang, translateToTargets } from "./translate.js";
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
@@ -6,6 +7,73 @@ const SUPABASE_KEY =
   process.env.SUPABASE_ANON_KEY ||
   process.env.SUPABASE_SERVICE_ROLE_KEY ||
   "";
+
+function hashPin(room, pin) {
+  return crypto.createHash("sha256").update(`${room}:${String(pin || "").trim()}`).digest("hex");
+}
+
+function extractMeta(rows) {
+  let pinHash = "";
+  const visible = [];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    if (row && row.sender_id === "__meta__") {
+      const trs = Array.isArray(row.translations) ? row.translations : [];
+      const meta = trs.find(t => t && t.lang === "_meta");
+      if (meta && typeof meta.pin_hash === "string") pinHash = meta.pin_hash;
+      continue;
+    }
+    visible.push(row);
+  }
+  return { pinHash, visible };
+}
+
+async function getRoomMeta(room) {
+  const params = new URLSearchParams({
+    select: "id,translations",
+    room_code: `eq.${room}`,
+    sender_id: "eq.__meta__",
+    order: "id.desc",
+    limit: "1",
+  });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/translator_messages?${params.toString()}`, {
+    headers: supabaseHeaders(),
+  });
+  if (!r.ok) return { pinHash: "", ownerId: "" };
+  const rows = await r.json();
+  if (!Array.isArray(rows) || !rows[0]) return { pinHash: "", ownerId: "" };
+  const trs = Array.isArray(rows[0].translations) ? rows[0].translations : [];
+  const meta = trs.find(t => t && t.lang === "_meta");
+  return {
+    pinHash: meta && typeof meta.pin_hash === "string" ? meta.pin_hash : "",
+    ownerId: meta && typeof meta.owner_id === "string" ? meta.owner_id : "",
+  };
+}
+
+async function getRoomPinHash(room) {
+  return (await getRoomMeta(room)).pinHash;
+}
+
+async function saveRoomMeta(room, { pinHash = "", ownerId = "" }) {
+  await fetch(
+    `${SUPABASE_URL}/rest/v1/translator_messages?room_code=eq.${encodeURIComponent(room)}&sender_id=eq.__meta__`,
+    { method: "DELETE", headers: supabaseHeaders() }
+  );
+  if (!pinHash && !ownerId) return true;
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/translator_messages`, {
+    method: "POST",
+    headers: supabaseHeaders(),
+    body: JSON.stringify({
+      room_code: room,
+      sender_id: "__meta__",
+      sender_name: "__meta__",
+      sender_lang: "ko",
+      original: "__meta__",
+      source_lang: "ko",
+      translations: [{ lang: "_meta", pin_hash: pinHash, owner_id: ownerId }],
+    }),
+  });
+  return r.ok;
+}
 
 function isConfigured() {
   return Boolean(SUPABASE_URL && SUPABASE_KEY);
@@ -84,7 +152,7 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       if (req.query && req.query.list === "1") {
         const params = new URLSearchParams({
-          select: "id,room_code,sender_name,original,created_at",
+          select: "id,room_code,sender_id,sender_name,original,translations,created_at",
           order: "id.desc",
           limit: "500",
         });
@@ -97,9 +165,19 @@ export default async function handler(req, res) {
         }
         const rows = await r.json();
         const map = new Map();
+        const lockedMap = new Map();
         if (Array.isArray(rows)) {
           for (const row of rows) {
+            if (row.room_code === "__USERS__") continue;
             const code = sanitizeRoom(row.room_code);
+            if (row.sender_id === "__meta__") {
+              if (!lockedMap.has(code)) {
+                const trs = Array.isArray(row.translations) ? row.translations : [];
+                const meta = trs.find(t => t && t.lang === "_meta");
+                lockedMap.set(code, Boolean(meta && meta.pin_hash));
+              }
+              continue;
+            }
             if (!map.has(code)) {
               map.set(code, {
                 room_code: code,
@@ -107,11 +185,15 @@ export default async function handler(req, res) {
                 last_sender: String(row.sender_name || ""),
                 last_at: row.created_at || "",
                 message_count: 1,
+                locked: false,
               });
             } else {
               map.get(code).message_count += 1;
             }
           }
+        }
+        for (const [code, isLocked] of lockedMap.entries()) {
+          if (map.has(code)) map.get(code).locked = isLocked;
         }
         return res.status(200).json({
           ok: true,
@@ -121,8 +203,21 @@ export default async function handler(req, res) {
       }
 
       const room = sanitizeRoom(req.query && req.query.room);
+      const pin = String((req.query && req.query.pin) || "").trim();
       const afterRaw = Number((req.query && req.query.after) || 0);
       const after = Number.isFinite(afterRaw) && afterRaw > 0 ? Math.floor(afterRaw) : 0;
+
+      const roomMeta = await getRoomMeta(room);
+      const pinHash = roomMeta.pinHash;
+      if (pinHash && (!pin || hashPin(room, pin) !== pinHash)) {
+        return res.status(403).json({
+          ok: false,
+          configured: true,
+          room,
+          locked: true,
+          error: pin ? "wrong_pin" : "pin_required",
+        });
+      }
 
       const params = new URLSearchParams({
         select: "id,room_code,sender_id,sender_name,sender_lang,original,source_lang,translations,created_at",
@@ -140,11 +235,14 @@ export default async function handler(req, res) {
         return res.status(502).json({ ok: false, configured: true, error: `db_read_${r.status}`, detail: errText.slice(0, 200) });
       }
       const rows = await r.json();
+      const { visible } = extractMeta(rows);
       return res.status(200).json({
         ok: true,
         configured: true,
         room,
-        messages: Array.isArray(rows) ? rows : [],
+        locked: Boolean(pinHash),
+        owner_id: roomMeta.ownerId || "",
+        messages: visible,
       });
     }
 
@@ -156,9 +254,83 @@ export default async function handler(req, res) {
       body = body || {};
 
       const action = body.action || "send";
+
+      if (action === "profile") {
+        const uid = String(body.uid || "anon").slice(0, 64);
+        const name = String(body.name || "").trim().slice(0, 40);
+        const nickname = String(body.nickname || "").trim().slice(0, 24);
+        const email = String(body.email || "").trim().slice(0, 100);
+        const phone = String(body.phone || "").trim().slice(0, 30);
+        const uiLang = sanitizeLang(body.uiLang || "ko");
+        if (!name || !nickname || !email) {
+          return res.status(400).json({ ok: false, configured: true, error: "missing_profile_fields" });
+        }
+        await fetch(
+          `${SUPABASE_URL}/rest/v1/translator_messages?room_code=eq.__USERS__&sender_id=eq.${encodeURIComponent(uid)}`,
+          { method: "DELETE", headers: supabaseHeaders() }
+        );
+        const r = await fetch(`${SUPABASE_URL}/rest/v1/translator_messages`, {
+          method: "POST",
+          headers: supabaseHeaders({ Prefer: "return=representation" }),
+          body: JSON.stringify({
+            room_code: "__USERS__",
+            sender_id: uid,
+            sender_name: nickname,
+            sender_lang: uiLang,
+            original: name,
+            source_lang: uiLang,
+            translations: [{ lang: "_profile", name, nickname, email, phone, uiLang }],
+          }),
+        });
+        if (!r.ok) {
+          return res.status(502).json({ ok: false, configured: true, error: `db_profile_${r.status}` });
+        }
+        return res.status(200).json({
+          ok: true,
+          configured: true,
+          profile: { name, nickname, email, phone, uiLang },
+        });
+      }
+
       const room = sanitizeRoom(body.room);
+      const pin = String(body.pin || "").trim();
+
+      const roomMeta = await getRoomMeta(room);
+      const currentHash = roomMeta.pinHash;
+      const currentOwner = roomMeta.ownerId;
+      const reqSenderId = String(body.senderId || body.uid || "").slice(0, 64);
+
+      if (action === "set_pin") {
+        const oldPin = String(body.oldPin || "").trim();
+        if (currentHash && (!oldPin || hashPin(room, oldPin) !== currentHash)) {
+          return res.status(403).json({ ok: false, configured: true, room, locked: true, error: "wrong_pin" });
+        }
+        if (currentOwner && reqSenderId && reqSenderId !== currentOwner) {
+          return res.status(403).json({ ok: false, configured: true, room, error: "only_owner_can_edit" });
+        }
+        const newHash = pin ? hashPin(room, pin) : "";
+        const ownerToKeep = currentOwner || reqSenderId;
+        const okMeta = await saveRoomMeta(room, { pinHash: newHash, ownerId: ownerToKeep });
+        if (!okMeta) {
+          return res.status(502).json({ ok: false, configured: true, error: "db_pin_failed" });
+        }
+        return res.status(200).json({ ok: true, configured: true, room, locked: Boolean(newHash), owner_id: ownerToKeep });
+      }
+
+      if (currentHash && (!pin || hashPin(room, pin) !== currentHash)) {
+        return res.status(403).json({
+          ok: false,
+          configured: true,
+          room,
+          locked: true,
+          error: pin ? "wrong_pin" : "pin_required",
+        });
+      }
 
       if (action === "clear") {
+        if (currentOwner && (!reqSenderId || reqSenderId !== currentOwner)) {
+          return res.status(403).json({ ok: false, configured: true, room, error: "only_owner_can_clear" });
+        }
         const r = await fetch(
           `${SUPABASE_URL}/rest/v1/translator_messages?room_code=eq.${encodeURIComponent(room)}`,
           { method: "DELETE", headers: supabaseHeaders() }
@@ -167,6 +339,10 @@ export default async function handler(req, res) {
           return res.status(502).json({ ok: false, configured: true, error: `db_clear_${r.status}` });
         }
         return res.status(200).json({ ok: true, configured: true, room });
+      }
+
+      if (!currentOwner && reqSenderId) {
+        await saveRoomMeta(room, { pinHash: currentHash, ownerId: reqSenderId });
       }
 
       const text = typeof body.text === "string" ? body.text.trim().slice(0, 2000) : "";
