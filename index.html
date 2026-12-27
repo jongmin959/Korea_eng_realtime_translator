@@ -713,8 +713,144 @@ html, body {
   padding: 9px 12px;
   padding-bottom: max(12px, env(safe-area-inset-bottom));
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.composer-row {
+  display: flex;
   align-items: flex-end;
   gap: 8px;
+  width: 100%;
+}
+.attach-btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  width: 44px;
+  height: 44px;
+  border-radius: 22px;
+  font-size: 18px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.attach-btn:active { transform: scale(0.95); }
+.attach-btn.has-file {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.attach-preview-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.attach-preview-bar.show { display: flex; }
+.attach-preview-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.attach-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  object-fit: cover;
+  flex: 0 0 auto;
+  background: var(--card);
+}
+.attach-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--card);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  flex: 0 0 auto;
+}
+.attach-meta { min-width: 0; }
+.attach-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.attach-size {
+  font-size: 11.5px;
+  color: var(--quiet);
+  margin-top: 1px;
+}
+.attach-remove {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--quiet);
+  width: 30px;
+  height: 30px;
+  border-radius: 15px;
+  font-size: 18px;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.msg-attach {
+  margin-top: 8px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.msg-attach img {
+  display: block;
+  max-width: 240px;
+  max-height: 220px;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.msg-file-card {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: rgba(127, 127, 127, 0.14);
+  text-decoration: none;
+  color: inherit;
+  min-width: 180px;
+}
+.msg-file-info { min-width: 0; }
+.msg-file-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.msg-file-size {
+  font-size: 11px;
+  opacity: 0.72;
+  margin-top: 1px;
+}
+.msg-file-dl {
+  font-size: 12px;
+  font-weight: 700;
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(127, 127, 127, 0.18);
 }
 .input-shell {
   flex: 1 1 auto;
@@ -928,11 +1064,19 @@ textarea#inputText::placeholder { color: var(--faint); }
   </div>
 
   <footer class="composer">
-    <div class="input-shell">
-      <textarea id="inputText" rows="1" placeholder="8개 언어로 편하게 입력해 보세요"></textarea>
-      <button type="button" class="clear-input" id="clearInputBtn" aria-label="입력 지우기">×</button>
+    <div class="attach-preview-bar" id="attachPreviewBar">
+      <div class="attach-preview-left" id="attachPreviewLeft"></div>
+      <button type="button" class="attach-remove" id="attachRemoveBtn" aria-label="첨부 취소">×</button>
     </div>
-    <button type="button" class="send-btn" id="sendBtn" disabled>전송</button>
+    <div class="composer-row">
+      <input type="file" id="fileInput" hidden accept="image/*,.pdf,.txt,.csv,.md,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.hwp,.hwpx,.zip">
+      <button type="button" class="attach-btn" id="attachBtn" aria-label="파일 첨부" title="사진·파일 첨부">📎</button>
+      <div class="input-shell">
+        <textarea id="inputText" rows="1" placeholder="8개 언어로 편하게 입력해 보세요"></textarea>
+        <button type="button" class="clear-input" id="clearInputBtn" aria-label="입력 지우기">×</button>
+      </div>
+      <button type="button" class="send-btn" id="sendBtn" disabled>전송</button>
+    </div>
   </footer>
 </div>
 
@@ -1140,7 +1284,8 @@ textarea#inputText::placeholder { color: var(--faint); }
     roomMessages: [],
     roomConfigured: true,
     roomLoading: false,
-    roomLastId: 0
+    roomLastId: 0,
+    pendingFile: null
   };
 
   function upsertRoomMeta(code, patch = {}) {
@@ -1177,6 +1322,107 @@ textarea#inputText::placeholder { color: var(--faint); }
   const inputEl = document.getElementById("inputText");
   const clearInputBtn = document.getElementById("clearInputBtn");
   const sendBtn = document.getElementById("sendBtn");
+  const attachBtn = document.getElementById("attachBtn");
+  const fileInput = document.getElementById("fileInput");
+  const attachPreviewBar = document.getElementById("attachPreviewBar");
+  const attachPreviewLeft = document.getElementById("attachPreviewLeft");
+  const attachRemoveBtn = document.getElementById("attachRemoveBtn");
+
+  function formatBytes(bytes) {
+    const n = Number(bytes || 0);
+    if (!n) return "";
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function clearPendingFile() {
+    state.pendingFile = null;
+    if (fileInput) fileInput.value = "";
+    attachPreviewBar.classList.remove("show");
+    attachPreviewLeft.innerHTML = "";
+    attachBtn.classList.remove("has-file");
+    autoGrow();
+  }
+
+  function renderPendingFile() {
+    const f = state.pendingFile;
+    if (!f) { clearPendingFile(); return; }
+    const isImg = (f.mime || "").startsWith("image/");
+    const thumbHtml = isImg
+      ? `<img class="attach-thumb" src="${escapeHtml(f.data_url)}" alt="">`
+      : `<div class="attach-icon">📄</div>`;
+    attachPreviewLeft.innerHTML = `
+      ${thumbHtml}
+      <div class="attach-meta">
+        <div class="attach-name">${escapeHtml(f.name)}</div>
+        <div class="attach-size">${escapeHtml(formatBytes(f.size))}</div>
+      </div>
+    `;
+    attachPreviewBar.classList.add("show");
+    attachBtn.classList.add("has-file");
+    autoGrow();
+  }
+
+  function renderAttachmentHtml(att) {
+    if (!att || !att.data_url) return "";
+    const isImg = (att.mime || "").startsWith("image/") || String(att.data_url).startsWith("data:image/");
+    const safeUrl = escapeHtml(att.data_url);
+    const safeName = escapeHtml(att.name || "file");
+    if (isImg) {
+      return `
+        <div class="msg-attach">
+          <a href="${safeUrl}" download="${safeName}" target="_blank" rel="noopener">
+            <img src="${safeUrl}" alt="${safeName}">
+          </a>
+        </div>
+      `;
+    }
+    return `
+      <a class="msg-file-card" href="${safeUrl}" download="${safeName}">
+        <div class="msg-file-info">
+          <div class="msg-file-name">📄 ${safeName}</div>
+          <div class="msg-file-size">${escapeHtml(formatBytes(att.size))}</div>
+        </div>
+        <span class="msg-file-dl">저장</span>
+      </a>
+    `;
+  }
+
+  function compressImageIfNeeded(file) {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const rawUrl = String(reader.result || "");
+        if (!file.type.startsWith("image/") || rawUrl.length <= 900000) {
+          resolve({ name: file.name, mime: file.type || "image/jpeg", size: file.size, data_url: rawUrl });
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 1280;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (Math.max(w, h) > maxSide) {
+            const scale = maxSide / Math.max(w, h);
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          const outUrl = canvas.toDataURL("image/jpeg", 0.8);
+          resolve({ name: file.name.replace(/\.[^.]+$/, "") + ".jpg", mime: "image/jpeg", size: Math.round(outUrl.length * 0.75), data_url: outUrl });
+        };
+        img.onerror = () => resolve({ name: file.name, mime: file.type, size: file.size, data_url: rawUrl });
+        img.src = rawUrl;
+      };
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
+  }
   const previewWrap = document.getElementById("previewWrap");
   const previewBadge = document.getElementById("previewBadge");
   const previewBody = document.getElementById("previewBody");
@@ -1589,9 +1835,12 @@ textarea#inputText::placeholder { color: var(--faint); }
 
     feedEl.innerHTML = state.roomMessages.map(msg => {
       const isMine = msg.sender_id === state.uid;
-      const trs = Array.isArray(msg.translations) ? msg.translations : [];
+      const rawTrs = Array.isArray(msg.translations) ? msg.translations : [];
+      const attachment = rawTrs.find(t => t && t.lang === "_file");
+      const trs = rawTrs.filter(t => t && t.lang !== "_file");
       const selectedTrs = trs.filter(t => state.targets.includes(t.lang));
       const shownTrs = selectedTrs.length ? selectedTrs : trs;
+      const attachHtml = attachment ? renderAttachmentHtml(attachment) : "";
       const srcMeta = LANG_META[msg.source_lang] || LANG_META[msg.sender_lang] || { flag: "🌐", name: "Text" };
       const myTr = shownTrs.find(t => t.lang === state.myLang);
       const otherTrs = shownTrs.filter(t => t.lang !== state.myLang);
@@ -1606,6 +1855,7 @@ textarea#inputText::placeholder { color: var(--faint); }
             <div class="bubble-row user">
               <div class="user-bubble">
                 <div class="user-text">${escapeHtml(msg.original)}</div>
+                ${attachHtml}
                 ${previewHtml ? `<div class="user-sub-tr">${previewHtml}</div>` : ""}
                 <div class="bubble-meta">${escapeHtml(msg.sender_name || state.myName)} · ${escapeHtml(formatTime(msg.created_at))}</div>
               </div>
@@ -1638,6 +1888,7 @@ textarea#inputText::placeholder { color: var(--faint); }
                 <div class="quote-label">원문 (${escapeHtml(srcMeta.name)})</div>
                 <div class="quote-text">${escapeHtml(msg.original)}</div>
               </div>
+              ${attachHtml}
               ${trHtml}
             </div>
           </div>
@@ -1690,7 +1941,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     inputEl.style.height = "auto";
     inputEl.style.height = Math.min(inputEl.scrollHeight, 120) + "px";
     clearInputBtn.classList.toggle("show", inputEl.value.length > 0);
-    sendBtn.disabled = inputEl.value.trim().length === 0;
+    sendBtn.disabled = inputEl.value.trim().length === 0 && !state.pendingFile;
   }
 
   function renderPreviewLoading() {
@@ -1834,7 +2085,8 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   async function sendCurrent() {
     const text = inputEl.value.trim();
-    if (!text) return;
+    const attachment = state.pendingFile;
+    if (!text && !attachment) return;
 
     if (state.tab === "room") {
       if (!state.roomConfigured) {
@@ -1842,8 +2094,9 @@ textarea#inputText::placeholder { color: var(--faint); }
         return;
       }
       inputEl.value = "";
+      clearPendingFile();
       autoGrow();
-      statusText.textContent = "번역 후 전송 중...";
+      statusText.textContent = attachment ? "파일과 번역 전송 중..." : "번역 후 전송 중...";
       try {
         const res = await fetch("/api/room", {
           method: "POST",
@@ -1854,7 +2107,8 @@ textarea#inputText::placeholder { color: var(--faint); }
             senderId: state.uid,
             senderName: state.myName,
             senderLang: state.myLang,
-            text
+            text,
+            attachment: attachment || null
           })
         });
         const data = await res.json();
@@ -1866,6 +2120,7 @@ textarea#inputText::placeholder { color: var(--faint); }
         if (!res.ok || !data.ok) {
           showToast("메시지 전송에 실패했어요");
           inputEl.value = text;
+          if (attachment) { state.pendingFile = attachment; renderPendingFile(); }
           autoGrow();
         } else if (data.item) {
           const exists = state.roomMessages.some(m => Number(m.id) === Number(data.item.id));
@@ -1874,7 +2129,7 @@ textarea#inputText::placeholder { color: var(--faint); }
             state.roomLastId = Math.max(state.roomLastId, Number(data.item.id || 0));
           }
           upsertRoomMeta(state.roomCode, {
-            lastMessage: data.item.original || text,
+            lastMessage: data.item.original || text || (attachment ? `📎 ${attachment.name}` : ""),
             lastSender: data.item.sender_name || state.myName,
             lastAt: data.item.created_at || new Date().toISOString(),
             count: state.roomMessages.length
@@ -1885,6 +2140,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       } catch {
         showToast("네트워크 연결을 확인해 주세요");
         inputEl.value = text;
+        if (attachment) { state.pendingFile = attachment; renderPendingFile(); }
         autoGrow();
       } finally {
         statusText.textContent = `#${state.roomCode} 실시간 대화방`;
@@ -1892,8 +2148,13 @@ textarea#inputText::placeholder { color: var(--faint); }
       return;
     }
 
+    if (!text && attachment) {
+      showToast("내 번역에서는 텍스트도 함께 입력하거나, 함께 대화방에서 파일을 보내 주세요");
+      return;
+    }
     hidePreview();
     inputEl.value = "";
+    clearPendingFile();
     autoGrow();
     statusText.textContent = "번역하는 중...";
 
@@ -1990,6 +2251,44 @@ textarea#inputText::placeholder { color: var(--faint); }
       e.preventDefault();
       sendCurrent();
     }
+  });
+
+  attachBtn.addEventListener("click", () => fileInput.click());
+  attachRemoveBtn.addEventListener("click", clearPendingFile);
+  fileInput.addEventListener("change", async () => {
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/") && file.size > 2 * 1024 * 1024) {
+      showToast("파일은 2MB 이하만 첨부할 수 있어요");
+      fileInput.value = "";
+      return;
+    }
+    if (file.type.startsWith("image/") && file.size > 10 * 1024 * 1024) {
+      showToast("이미지는 10MB 이하만 첨부할 수 있어요");
+      fileInput.value = "";
+      return;
+    }
+    const isTextLike = /\.(txt|md|csv)$/i.test(file.name) || (file.type && file.type.startsWith("text/"));
+    if (state.tab === "solo" && isTextLike && !inputEl.value.trim()) {
+      try {
+        const content = await file.text();
+        inputEl.value = content.trim().slice(0, 2000);
+        autoGrow();
+        requestLiveTranslate(inputEl.value.trim());
+        showToast("문서 내용을 입력창에 불러왔어요");
+        fileInput.value = "";
+        return;
+      } catch {}
+    }
+    const packed = await compressImageIfNeeded(file);
+    if (!packed || !packed.data_url || packed.data_url.length > 3200000) {
+      showToast("파일 크기가 커서 첨부하지 못했어요");
+      fileInput.value = "";
+      return;
+    }
+    state.pendingFile = packed;
+    renderPendingFile();
+    showToast(`${packed.name} 첨부됨`);
   });
 
   clearInputBtn.addEventListener("click", () => {

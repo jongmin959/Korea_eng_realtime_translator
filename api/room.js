@@ -34,6 +34,23 @@ function sanitizeLang(raw) {
   return ["ko", "en", "ja", "zh", "es", "de", "vi", "th"].includes(code) ? code : "ko";
 }
 
+function sanitizeAttachment(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const dataUrl = typeof raw.data_url === "string" ? raw.data_url.trim() : "";
+  if (!dataUrl || !dataUrl.startsWith("data:") || dataUrl.length > 3200000) return null;
+  const safeName = String(raw.name || "file")
+    .replace(/[\\/\r\n\0]/g, "_")
+    .trim()
+    .slice(0, 120) || "file";
+  const mimeMatch = dataUrl.match(/^data:([^;,]+)/i);
+  const mime = String(raw.mime || (mimeMatch ? mimeMatch[1] : "application/octet-stream"))
+    .trim()
+    .slice(0, 120);
+  const sizeNum = Number(raw.size || 0);
+  const size = Number.isFinite(sizeNum) && sizeNum > 0 ? Math.floor(sizeNum) : 0;
+  return { lang: "_file", name: safeName, mime, size, data_url: dataUrl };
+}
+
 async function translateForRoom(text, senderLang) {
   const scriptLang = detectScriptLang(text);
   const srcHint = ["ko", "en", "ja", "zh", "es", "de", "vi", "th"].includes(scriptLang)
@@ -153,21 +170,31 @@ export default async function handler(req, res) {
       }
 
       const text = typeof body.text === "string" ? body.text.trim().slice(0, 2000) : "";
-      if (!text) {
+      const attachment = sanitizeAttachment(body.attachment);
+      if (!text && !attachment) {
         return res.status(400).json({ ok: false, configured: true, error: "empty_text" });
       }
       const senderId = String(body.senderId || "anon").slice(0, 64);
       const senderName = String(body.senderName || "익명").trim().slice(0, 24) || "익명";
       const senderLang = sanitizeLang(body.senderLang);
 
-      const { source_lang, translations } = await translateForRoom(text, senderLang);
+      let source_lang = senderLang;
+      let translations = [];
+      if (text) {
+        const resTr = await translateForRoom(text, senderLang);
+        source_lang = resTr.source_lang;
+        translations = Array.isArray(resTr.translations) ? resTr.translations : [];
+      }
+      if (attachment) {
+        translations = [...translations, attachment];
+      }
 
       const insertPayload = {
         room_code: room,
         sender_id: senderId,
         sender_name: senderName,
         sender_lang: senderLang,
-        original: text,
+        original: text || `📎 ${attachment.name}`,
         source_lang,
         translations,
       };
