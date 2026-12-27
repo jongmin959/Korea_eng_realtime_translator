@@ -1,4 +1,8 @@
-const ALLOWED_LANGS = new Set(["ko", "en", "ja", "es", "de"]);
+const ALLOWED_LANGS = new Set(["ko", "en", "ja", "zh", "es", "de", "vi", "th"]);
+
+function toGoogleLang(code) {
+  return code === "zh" ? "zh-CN" : code;
+}
 
 export default async function handler(req, res) {
   if (req.method !== "GET") {
@@ -6,7 +10,8 @@ export default async function handler(req, res) {
   }
 
   const rawLang = typeof req.query.lang === "string" ? req.query.lang.trim().toLowerCase() : "en";
-  const lang = ALLOWED_LANGS.has(rawLang) ? rawLang : "en";
+  const normalized = rawLang.startsWith("zh") ? "zh" : rawLang.slice(0, 2);
+  const lang = ALLOWED_LANGS.has(normalized) ? normalized : "en";
   const rawText = typeof req.query.text === "string" ? req.query.text.trim() : "";
 
   if (!rawText) {
@@ -17,7 +22,7 @@ export default async function handler(req, res) {
   const params = new URLSearchParams({
     ie: "UTF-8",
     client: "tw-ob",
-    tl: lang,
+    tl: toGoogleLang(lang),
     q: text,
   });
 
@@ -35,7 +40,7 @@ export default async function handler(req, res) {
     res.setHeader("Content-Type", "audio/mpeg");
     res.setHeader("Cache-Control", "public, max-age=86400");
     return res.status(200).send(buf);
-  } catch (err) {
+  } catch {
     return res.status(502).json({ ok: false, error: "tts_failed" });
   }
 }

@@ -1,4 +1,4 @@
-import { detectScriptLang, translateGtx, translateMyMemory } from "./translate.js";
+import { detectScriptLang, translateToTargets } from "./translate.js";
 
 const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\/+$/, "");
 const SUPABASE_KEY =
@@ -29,45 +29,23 @@ function sanitizeRoom(raw) {
 }
 
 function sanitizeLang(raw) {
-  const code = String(raw || "ko").trim().toLowerCase().slice(0, 2);
-  return ["ko", "en", "ja", "es", "de"].includes(code) ? code : "ko";
+  const s = String(raw || "ko").trim().toLowerCase();
+  const code = s.startsWith("zh") ? "zh" : s.slice(0, 2);
+  return ["ko", "en", "ja", "zh", "es", "de", "vi", "th"].includes(code) ? code : "ko";
 }
 
 async function translateForRoom(text, senderLang) {
   const scriptLang = detectScriptLang(text);
-  const srcHint = ["ko", "en", "ja", "es", "de"].includes(scriptLang) ? scriptLang : (senderLang || "auto");
-  const allTargets = ["ko", "en", "ja", "es", "de"];
+  const srcHint = ["ko", "en", "ja", "zh", "es", "de", "vi", "th"].includes(scriptLang)
+    ? scriptLang
+    : (senderLang || "auto");
+  const allTargets = ["ko", "en", "ja", "zh", "es", "de", "vi", "th"];
 
-  let detected = srcHint;
-  const translations = [];
-
-  for (const tl of allTargets) {
-    let trText = "";
-    let det = srcHint;
-    try {
-      const out = await translateGtx(text, srcHint, tl);
-      trText = out.text;
-      if (out.detected && out.detected !== "auto") det = out.detected;
-    } catch {
-      try {
-        const out = await translateMyMemory(text, srcHint === "auto" ? "ko" : srcHint, tl);
-        trText = out.text;
-        if (out.detected) det = out.detected;
-      } catch {
-        continue;
-      }
-    }
-    if (det && det !== "auto") detected = det;
-    if (detected === tl) continue;
-    if (trText && !translations.some((x) => x.lang === tl)) {
-      translations.push({ lang: tl, text: trText });
-    }
-  }
-
-  if (!detected || detected === "auto") {
-    detected = ["ko", "en", "ja", "es", "de"].includes(scriptLang) ? scriptLang : senderLang || "ko";
-  }
-  return { source_lang: detected, translations };
+  const { detectedFinal, results } = await translateToTargets(text, srcHint, allTargets);
+  const detected = !detectedFinal || detectedFinal === "auto"
+    ? (["ko", "en", "ja", "zh", "es", "de", "vi", "th"].includes(scriptLang) ? scriptLang : (senderLang || "ko"))
+    : detectedFinal;
+  return { source_lang: detected, translations: results };
 }
 
 export default async function handler(req, res) {

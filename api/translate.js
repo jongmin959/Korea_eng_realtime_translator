@@ -1,18 +1,33 @@
-const ALLOWED_LANGS = new Set(["ko", "en", "ja", "es", "de"]);
+const ALLOWED_LANGS = new Set(["ko", "en", "ja", "zh", "es", "de", "vi", "th"]);
 const DEFAULT_TARGET_LANGS = ["ko", "en", "ja"];
+
+function toGoogleLang(code) {
+  return code === "zh" ? "zh-CN" : code;
+}
+
+function fromGoogleLang(code) {
+  const c = String(code || "").trim().toLowerCase();
+  if (c.startsWith("zh")) return "zh";
+  return c.slice(0, 2);
+}
 
 export function detectScriptLang(text) {
   const hangul = (text.match(/[\uac00-\ud7a3\u3131-\u318e]/g) || []).length;
   const kana = (text.match(/[\u3040-\u30ff]/g) || []).length;
+  const thai = (text.match(/[\u0e00-\u0e7f]/g) || []).length;
   const cjk = (text.match(/[\u4e00-\u9fff]/g) || []).length;
-  const hasSpanishChars = /[áéíóúüñ¿¡]/i.test(text);
-  const hasGermanChars = /[äöüß]/i.test(text);
+  const hasViChars = /[ăâđêôơưĂÂĐÊÔƠƯảãạắằẳẵặấầẩẫậẻẽẹếềểễệỉĩịỏõọốồổỗộớờởỡợủũụứừửữựỳỷỹỵ]/i.test(text);
+  const hasEsChars = /[ñ¿¡áéíóúü]/i.test(text);
+  const hasDeChars = /[äöüß]/i.test(text);
   const latin = (text.match(/[A-Za-z]/g) || []).length;
+
   if (hangul > 0 && (hangul >= latin * 0.25 || latin === 0)) return "ko";
-  if (kana > 0 || (cjk > 0 && hangul === 0 && latin === 0)) return "ja";
-  if (hasGermanChars && !hasSpanishChars) return "de";
-  if (hasSpanishChars && !hasGermanChars) return "es";
-  if (latin > 0) return "auto";
+  if (thai > 0) return "th";
+  if (kana > 0) return "ja";
+  if (cjk > 0 && hangul === 0 && kana === 0) return "zh";
+  if (hasViChars) return "vi";
+  if (hasDeChars && !hasEsChars) return "de";
+  if (hasEsChars && !hasDeChars) return "es";
   return "auto";
 }
 
@@ -20,7 +35,7 @@ export function sanitizeTargetLangs(raw) {
   if (!Array.isArray(raw)) return DEFAULT_TARGET_LANGS.slice();
   const out = [];
   for (const item of raw) {
-    const code = String(item || "").trim().toLowerCase().slice(0, 2);
+    const code = fromGoogleLang(item);
     if (ALLOWED_LANGS.has(code) && !out.includes(code)) {
       out.push(code);
     }
@@ -32,8 +47,8 @@ export function sanitizeTargetLangs(raw) {
 export async function translateGtx(text, sl, tl) {
   const params = new URLSearchParams({
     client: "gtx",
-    sl,
-    tl,
+    sl: sl === "auto" ? "auto" : toGoogleLang(sl),
+    tl: toGoogleLang(tl),
     dt: "t",
     q: text,
   });
@@ -45,45 +60,51 @@ export async function translateGtx(text, sl, tl) {
   const translated = Array.isArray(data[0])
     ? data[0].map((part) => (part && part[0] ? part[0] : "")).join("").trim()
     : "";
-  const detected = typeof data[2] === "string" ? data[2].slice(0, 2).toLowerCase() : sl;
+  const detected = typeof data[2] === "string" ? fromGoogleLang(data[2]) : sl;
   return { text: translated, detected };
 }
 
 export async function translateMyMemory(text, sl, tl) {
-  const src = ALLOWED_LANGS.has(sl) ? sl : "ko";
-  const params = new URLSearchParams({ q: text, langpair: `${src}|${tl}` });
+  const src = ALLOWED_LANGS.has(sl) ? toGoogleLang(sl) : "ko";
+  const params = new URLSearchParams({ q: text, langpair: `${src}|${toGoogleLang(tl)}` });
   const res = await fetch(`https://api.mymemory.translated.net/get?${params.toString()}`);
   if (!res.ok) throw new Error(`mm_${res.status}`);
   const data = await res.json();
   const translated = ((data && data.responseData && data.responseData.translatedText) || "").trim();
-  return { text: translated, detected: src };
+  return { text: translated, detected: fromGoogleLang(src) };
 }
 
 export async function translateToTargets(text, srcHint, targets) {
   const src = srcHint || "auto";
-  const results = [];
-  let detectedFinal = src;
-
-  for (const tl of targets) {
-    let trText = "";
-    let det = src;
-    try {
-      const out = await translateGtx(text, src, tl);
-      trText = out.text;
-      if (out.detected && out.detected !== "auto") det = out.detected;
-    } catch {
+  const settled = await Promise.all(
+    targets.map(async (tl) => {
       try {
-        const out = await translateMyMemory(text, src === "auto" ? "ko" : src, tl);
-        trText = out.text;
-        if (out.detected) det = out.detected;
+        const out = await translateGtx(text, src, tl);
+        return { tl, text: out.text, det: out.detected };
       } catch {
-        continue;
+        try {
+          const out = await translateMyMemory(text, src === "auto" ? "ko" : src, tl);
+          return { tl, text: out.text, det: out.detected };
+        } catch {
+          return { tl, text: "", det: src };
+        }
       }
+    })
+  );
+
+  let detectedFinal = src;
+  for (const r of settled) {
+    if (r.det && r.det !== "auto") {
+      detectedFinal = fromGoogleLang(r.det);
+      break;
     }
-    if (det && det !== "auto") detectedFinal = det;
-    if (detectedFinal === tl) continue;
-    if (trText && !results.some((x) => x.lang === tl)) {
-      results.push({ lang: tl, text: trText });
+  }
+
+  const results = [];
+  for (const r of settled) {
+    if (r.tl === detectedFinal) continue;
+    if (r.text && !results.some((x) => x.lang === r.tl)) {
+      results.push({ lang: r.tl, text: r.text });
     }
   }
 
@@ -137,7 +158,6 @@ export default async function handler(req, res) {
       detectedFinal = ALLOWED_LANGS.has(scriptLang) ? scriptLang : "ko";
     }
 
-    // Ensure at least one translation if user only picked the same language as input
     if (results.length === 0) {
       const fallback = selectedLangs.find((l) => l !== detectedFinal) || (detectedFinal === "en" ? "ko" : "en");
       try {

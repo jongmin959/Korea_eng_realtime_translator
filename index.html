@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>실시간 번역기 · 한·영·일·스·독</title>
-<meta name="description" content="한국어·영어·일본어·스페인어·독일어 실시간 다국어 번역 및 함께 대화방">
+<title>실시간 번역기 · 8개 언어</title>
+<meta name="description" content="한국어·영어·일본어·중국어·스페인어·독일어·베트남어·태국어 실시간 다국어 번역 및 함께 대화방">
 <meta name="theme-color" content="#1E3A8A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -758,7 +758,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       <div class="title-wrap">
         <img src="/icon-192.png" alt="실시간 번역기 아이콘" class="brand-icon">
         <div>
-          <h1 class="title">실시간 번역기 · 5개 언어</h1>
+          <h1 class="title">실시간 번역기 · 8개 언어</h1>
           <p class="subtitle">
             <span class="status-dot"></span>
             <span id="statusText">타이핑·음성 입력 즉시 번역</span>
@@ -781,8 +781,11 @@ textarea#inputText::placeholder { color: var(--faint); }
       <button type="button" class="mode-pill active" data-lang="ko">🇰🇷 한국어</button>
       <button type="button" class="mode-pill active" data-lang="en">🇺🇸 English</button>
       <button type="button" class="mode-pill active" data-lang="ja">🇯🇵 日本語</button>
+      <button type="button" class="mode-pill" data-lang="zh">🇨🇳 中文</button>
       <button type="button" class="mode-pill" data-lang="es">🇪🇸 Español</button>
       <button type="button" class="mode-pill" data-lang="de">🇩🇪 Deutsch</button>
+      <button type="button" class="mode-pill" data-lang="vi">🇻🇳 Tiếng Việt</button>
+      <button type="button" class="mode-pill" data-lang="th">🇹🇭 ภาษาไทย</button>
     </div>
 
     <div class="room-bar" id="roomBar">
@@ -810,16 +813,19 @@ textarea#inputText::placeholder { color: var(--faint); }
   </div>
 
   <div class="voice-bar" id="voiceBar" style="overflow-x:auto;scrollbar-width:none;">
-    <button type="button" class="voice-btn" id="micKoBtn" data-lang="ko-KR" style="flex:0 0 auto;min-width:68px;">🎤 한</button>
-    <button type="button" class="voice-btn" id="micEnBtn" data-lang="en-US" style="flex:0 0 auto;min-width:68px;">🎤 EN</button>
-    <button type="button" class="voice-btn" id="micJaBtn" data-lang="ja-JP" style="flex:0 0 auto;min-width:68px;">🎤 日</button>
-    <button type="button" class="voice-btn" id="micEsBtn" data-lang="es-ES" style="flex:0 0 auto;min-width:68px;">🎤 ES</button>
-    <button type="button" class="voice-btn" id="micDeBtn" data-lang="de-DE" style="flex:0 0 auto;min-width:68px;">🎤 DE</button>
+    <button type="button" class="voice-btn" id="micKoBtn" data-lang="ko-KR" style="flex:0 0 auto;min-width:64px;">🎤 한</button>
+    <button type="button" class="voice-btn" id="micEnBtn" data-lang="en-US" style="flex:0 0 auto;min-width:64px;">🎤 EN</button>
+    <button type="button" class="voice-btn" id="micJaBtn" data-lang="ja-JP" style="flex:0 0 auto;min-width:64px;">🎤 日</button>
+    <button type="button" class="voice-btn" id="micZhBtn" data-lang="zh-CN" style="flex:0 0 auto;min-width:64px;">🎤 中</button>
+    <button type="button" class="voice-btn" id="micEsBtn" data-lang="es-ES" style="flex:0 0 auto;min-width:64px;">🎤 ES</button>
+    <button type="button" class="voice-btn" id="micDeBtn" data-lang="de-DE" style="flex:0 0 auto;min-width:64px;">🎤 DE</button>
+    <button type="button" class="voice-btn" id="micViBtn" data-lang="vi-VN" style="flex:0 0 auto;min-width:64px;">🎤 VI</button>
+    <button type="button" class="voice-btn" id="micThBtn" data-lang="th-TH" style="flex:0 0 auto;min-width:64px;">🎤 TH</button>
   </div>
 
   <footer class="composer">
     <div class="input-shell">
-      <textarea id="inputText" rows="1" placeholder="한·영·일·스·독으로 입력해 보세요"></textarea>
+      <textarea id="inputText" rows="1" placeholder="8개 언어로 편하게 입력해 보세요"></textarea>
       <button type="button" class="clear-input" id="clearInputBtn" aria-label="입력 지우기">×</button>
     </div>
     <button type="button" class="send-btn" id="sendBtn" disabled>전송</button>
@@ -850,8 +856,11 @@ textarea#inputText::placeholder { color: var(--faint); }
       <option value="ko">🇰🇷 한국어</option>
       <option value="en">🇺🇸 English</option>
       <option value="ja">🇯🇵 日本語</option>
+      <option value="zh">🇨🇳 中文</option>
       <option value="es">🇪🇸 Español</option>
       <option value="de">🇩🇪 Deutsch</option>
+      <option value="vi">🇻🇳 Tiếng Việt</option>
+      <option value="th">🇹🇭 ภาษาไทย</option>
     </select>
     <div class="dialog-actions">
       <button type="button" class="dialog-btn cancel" id="roomCancelBtn">닫기</button>
@@ -872,15 +881,18 @@ textarea#inputText::placeholder { color: var(--faint); }
   const STORAGE_KEY_LANG = "ko_en_tr_lang_v1";
   const STORAGE_KEY_ROOM = "ko_en_tr_room_v1";
 
-  const ALL_LANGS = ["ko", "en", "ja", "es", "de"];
+  const ALL_LANGS = ["ko", "en", "ja", "zh", "es", "de", "vi", "th"];
   const DEFAULT_TARGETS = ["ko", "en", "ja"];
 
   const LANG_META = {
     ko: { name: "Korean", koName: "한국어", flag: "🇰🇷", tts: "ko-KR" },
     en: { name: "English", koName: "영어", flag: "🇺🇸", tts: "en-US" },
     ja: { name: "Japanese", koName: "일본어", flag: "🇯🇵", tts: "ja-JP" },
+    zh: { name: "Chinese", koName: "중국어", flag: "🇨🇳", tts: "zh-CN" },
     es: { name: "Spanish", koName: "스페인어", flag: "🇪🇸", tts: "es-ES" },
-    de: { name: "German", koName: "독일어", flag: "🇩🇪", tts: "de-DE" }
+    de: { name: "German", koName: "독일어", flag: "🇩🇪", tts: "de-DE" },
+    vi: { name: "Vietnamese", koName: "베트남어", flag: "🇻🇳", tts: "vi-VN" },
+    th: { name: "Thai", koName: "태국어", flag: "🇹🇭", tts: "th-TH" }
   };
 
   function loadTargets() {
@@ -1024,8 +1036,11 @@ textarea#inputText::placeholder { color: var(--faint); }
   const micKoBtn = document.getElementById("micKoBtn");
   const micEnBtn = document.getElementById("micEnBtn");
   const micJaBtn = document.getElementById("micJaBtn");
+  const micZhBtn = document.getElementById("micZhBtn");
   const micEsBtn = document.getElementById("micEsBtn");
   const micDeBtn = document.getElementById("micDeBtn");
+  const micViBtn = document.getElementById("micViBtn");
+  const micThBtn = document.getElementById("micThBtn");
   const clearAllBtn = document.getElementById("clearAllBtn");
   const confirmOverlay = document.getElementById("confirmOverlay");
   const confirmTitle = document.getElementById("confirmTitle");
@@ -1123,7 +1138,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     stopSpeaking();
     const shortLang = (langCode || "en").slice(0, 2).toLowerCase();
     const targetBcp = (LANG_META[shortLang] && LANG_META[shortLang].tts) || "en-US";
-    if (shortLang === "ja" || shortLang === "es" || shortLang === "de") {
+    if (["ja", "zh", "es", "de", "vi", "th"].includes(shortLang)) {
       playServerTTS(text, shortLang);
       return;
     }
@@ -1186,7 +1201,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       startPolling();
     } else {
       stopPolling();
-      inputEl.placeholder = "한·영·일·스·독으로 입력해 보세요";
+      inputEl.placeholder = "8개 언어로 편하게 입력해 보세요";
       statusText.textContent = "선택한 언어(기본 3개·최대 4개) 실시간 번역";
       renderSoloFeed();
     }
@@ -1776,12 +1791,15 @@ textarea#inputText::placeholder { color: var(--faint); }
   let interimTranscript = "";
 
   function resetMicUI() {
-    [micKoBtn, micEnBtn, micJaBtn, micEsBtn, micDeBtn].forEach(b => b.classList.remove("recording"));
+    [micKoBtn, micEnBtn, micJaBtn, micZhBtn, micEsBtn, micDeBtn, micViBtn, micThBtn].forEach(b => b.classList.remove("recording"));
     micKoBtn.textContent = "🎤 한";
     micEnBtn.textContent = "🎤 EN";
     micJaBtn.textContent = "🎤 日";
+    micZhBtn.textContent = "🎤 中";
     micEsBtn.textContent = "🎤 ES";
     micDeBtn.textContent = "🎤 DE";
+    micViBtn.textContent = "🎤 VI";
+    micThBtn.textContent = "🎤 TH";
     activeRec = null;
     activeRecLang = null;
     statusText.textContent = state.tab === "room" ? `#${state.roomCode} 실시간 대화방` : "선택한 언어(기본 3개·최대 4개) 실시간 번역";
@@ -1825,6 +1843,10 @@ textarea#inputText::placeholder { color: var(--faint); }
       micJaBtn.classList.add("recording");
       micJaBtn.textContent = "● 聞いてます";
       statusText.textContent = "일본어로 말씀해 주세요";
+    } else if (langCode === "zh-CN") {
+      micZhBtn.classList.add("recording");
+      micZhBtn.textContent = "● 听取中";
+      statusText.textContent = "중국어로 말씀해 주세요";
     } else if (langCode === "es-ES") {
       micEsBtn.classList.add("recording");
       micEsBtn.textContent = "● Escuchando";
@@ -1833,6 +1855,14 @@ textarea#inputText::placeholder { color: var(--faint); }
       micDeBtn.classList.add("recording");
       micDeBtn.textContent = "● Höre zu";
       statusText.textContent = "독일어로 말씀해 주세요";
+    } else if (langCode === "vi-VN") {
+      micViBtn.classList.add("recording");
+      micViBtn.textContent = "● Đang nghe";
+      statusText.textContent = "베트남어로 말씀해 주세요";
+    } else if (langCode === "th-TH") {
+      micThBtn.classList.add("recording");
+      micThBtn.textContent = "● กำลังฟัง";
+      statusText.textContent = "태국어로 말씀해 주세요";
     } else {
       micEnBtn.classList.add("recording");
       micEnBtn.textContent = "● Listening";
@@ -1898,8 +1928,11 @@ textarea#inputText::placeholder { color: var(--faint); }
   micKoBtn.addEventListener("click", () => toggleVoice("ko-KR"));
   micEnBtn.addEventListener("click", () => toggleVoice("en-US"));
   micJaBtn.addEventListener("click", () => toggleVoice("ja-JP"));
+  micZhBtn.addEventListener("click", () => toggleVoice("zh-CN"));
   micEsBtn.addEventListener("click", () => toggleVoice("es-ES"));
   micDeBtn.addEventListener("click", () => toggleVoice("de-DE"));
+  micViBtn.addEventListener("click", () => toggleVoice("vi-VN"));
+  micThBtn.addEventListener("click", () => toggleVoice("th-TH"));
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && state.tab === "room") {
