@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>한영 실시간 번역기</title>
-<meta name="description" content="한글·영어 타이핑 즉시 실시간 양방향 번역기">
+<title>실시간 번역기 · 한·영·일</title>
+<meta name="description" content="한글·영어·일본어 실시간 자동 번역 및 함께 대화방">
 <meta name="theme-color" content="#1E3A8A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="한영번역기">
+<meta name="apple-mobile-web-app-title" content="실시간번역기">
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
@@ -34,6 +34,8 @@
   --accent-soft: rgba(37, 99, 235, 0.1);
   --green: #16A34A;
   --red: #DC2626;
+  --warn-bg: #FEF3C7;
+  --warn-text: #92400E;
   --shadow-float: 0 8px 28px rgba(0, 0, 0, 0.14);
 }
 @media (prefers-color-scheme: dark) {
@@ -56,6 +58,8 @@
     --accent-soft: rgba(96, 165, 250, 0.16);
     --green: #4ADE80;
     --red: #F87171;
+    --warn-bg: rgba(245, 158, 11, 0.16);
+    --warn-text: #FCD34D;
     --shadow-float: 0 10px 32px rgba(0, 0, 0, 0.45);
   }
 }
@@ -67,7 +71,7 @@ html, body {
   height: 100%;
   background: var(--ground);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Hiragino Sans", system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   word-break: keep-all;
   overflow-wrap: break-word;
@@ -85,15 +89,15 @@ html, body {
 
 .header {
   flex: 0 0 auto;
-  padding: 14px 16px 10px;
-  padding-top: max(14px, env(safe-area-inset-top));
+  padding: 12px 14px 10px;
+  padding-top: max(12px, env(safe-area-inset-top));
   background: var(--card);
 }
 .header-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
 }
 .title-wrap {
   display: flex;
@@ -102,25 +106,25 @@ html, body {
   min-width: 0;
 }
 .brand-icon {
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   border-radius: 10px;
   flex: 0 0 auto;
 }
 .title {
   margin: 0;
-  font-size: 18px;
+  font-size: 16.5px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
 .subtitle {
   margin: 2px 0 0;
-  font-size: 12px;
+  font-size: 11.5px;
   color: var(--quiet);
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
 }
 .status-dot {
   width: 7px;
@@ -134,19 +138,18 @@ html, body {
   border: 0;
   background: var(--fill);
   color: var(--text);
-  height: 36px;
-  min-width: 44px;
-  padding: 0 11px;
-  border-radius: 12px;
+  height: 34px;
+  min-width: 42px;
+  padding: 0 10px;
+  border-radius: 11px;
   font-family: inherit;
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
   cursor: pointer;
-  transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
 }
 .icon-btn:active { transform: scale(0.96); }
 .icon-btn.danger-text { color: var(--red); }
@@ -161,31 +164,149 @@ html, body {
   flex: 0 0 auto;
 }
 
+/* Primary Tab Switch */
+.tab-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--fill);
+}
+.tab-btn {
+  appearance: none;
+  border: 0;
+  height: 36px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 150ms ease-out, color 150ms ease-out;
+}
+.tab-btn.active {
+  background: var(--card);
+  color: var(--text);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+/* Mode Strip (solo) */
+.mode-strip {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 10px 0 2px;
+  scrollbar-width: none;
+  min-width: 0;
+}
+.mode-strip::-webkit-scrollbar { display: none; }
+.mode-pill {
+  appearance: none;
+  border: 0;
+  flex: 0 0 auto;
+  height: 34px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--quiet);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mode-pill:active { transform: scale(0.96); }
+.mode-pill.active {
+  background: var(--key);
+  color: var(--on-key);
+}
+
+/* Room Bar (shared chat) */
+.room-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--fill);
+}
+.room-bar.show { display: flex; }
+.room-info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.room-code-pill {
+  background: var(--accent-soft);
+  color: var(--accent);
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.room-me {
+  color: var(--quiet);
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.room-actions {
+  display: flex;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+.room-btn {
+  appearance: none;
+  border: 0;
+  background: var(--card);
+  color: var(--text);
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.room-btn.primary {
+  background: var(--accent);
+  color: #FFFFFF;
+}
+
 /* Voice bar */
 .voice-bar {
   flex: 0 0 auto;
-  display: flex;
-  gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
   padding: 8px 12px 0;
   background: var(--card);
 }
 .voice-btn {
   appearance: none;
   border: 0;
-  flex: 1 1 0;
-  height: 44px;
-  border-radius: 14px;
+  height: 40px;
+  border-radius: 12px;
   background: var(--fill);
   color: var(--text);
   font-family: inherit;
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   cursor: pointer;
-  transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
+  white-space: nowrap;
 }
 .voice-btn:active { transform: scale(0.97); }
 .voice-btn.recording {
@@ -198,43 +319,13 @@ html, body {
   50% { opacity: 0.78; }
 }
 
-.mode-strip {
-  display: flex;
-  gap: 7px;
-  overflow-x: auto;
-  padding: 12px 0 2px;
-  scrollbar-width: none;
-  min-width: 0;
-}
-.mode-strip::-webkit-scrollbar { display: none; }
-.mode-pill {
-  appearance: none;
-  border: 0;
-  flex: 0 0 auto;
-  height: 36px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: var(--fill);
-  color: var(--quiet);
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 120ms ease-out, background 150ms ease-out, color 150ms ease-out;
-}
-.mode-pill:active { transform: scale(0.96); }
-.mode-pill.active {
-  background: var(--key);
-  color: var(--on-key);
-}
-
 .feed {
   flex: 1 1 auto;
   overflow-y: auto;
-  padding: 16px 14px 20px;
+  padding: 14px 14px 18px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   min-width: 0;
   -webkit-overflow-scrolling: touch;
 }
@@ -242,7 +333,7 @@ html, body {
 .empty-state {
   margin: auto 0;
   text-align: center;
-  padding: 28px 16px;
+  padding: 24px 16px;
 }
 .empty-title {
   margin: 0 0 6px;
@@ -259,7 +350,7 @@ html, body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-width: 340px;
+  max-width: 360px;
   margin: 0 auto;
 }
 .sample-chip {
@@ -270,11 +361,46 @@ html, body {
   padding: 12px 14px;
   border-radius: 14px;
   font-family: inherit;
-  font-size: 14px;
+  font-size: 13.5px;
   text-align: left;
   cursor: pointer;
 }
 .sample-chip:active { transform: scale(0.98); }
+
+.notice-card {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 18px 16px;
+  max-width: 440px;
+  margin: 18px auto;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+.notice-badge {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-size: 11.5px;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.notice-title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.notice-desc {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  color: var(--quiet);
+  line-height: 1.55;
+}
+.notice-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
 .exchange {
   display: flex;
@@ -291,6 +417,13 @@ html, body {
 .bubble-row.user { justify-content: flex-end; }
 .bubble-row.bot { justify-content: flex-start; }
 
+.sender-name {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--quiet);
+  margin: 0 0 3px 4px;
+}
+
 .user-bubble {
   max-width: 82%;
   background: var(--user-bubble);
@@ -304,9 +437,18 @@ html, body {
   white-space: pre-wrap;
   user-select: text;
 }
+.user-sub-tr {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 12.5px;
+  line-height: 1.42;
+  opacity: 0.9;
+}
 .bubble-meta {
   display: flex;
   justify-content: flex-end;
+  gap: 6px;
   margin-top: 4px;
   font-size: 11px;
   color: var(--user-time);
@@ -344,14 +486,14 @@ html, body {
 }
 
 .tr-block + .tr-block {
-  margin-top: 12px;
-  padding-top: 10px;
+  margin-top: 11px;
+  padding-top: 9px;
   border-top: 1px solid var(--fill);
 }
 .tr-lang {
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 700;
-  margin-bottom: 4px;
+  margin-bottom: 3px;
   display: flex;
   align-items: center;
   gap: 5px;
@@ -367,16 +509,16 @@ html, body {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-top: 9px;
+  margin-top: 8px;
 }
 .act-btn {
   appearance: none;
   border: 0;
   background: var(--fill);
   color: var(--text);
-  height: 32px;
-  padding: 0 11px;
-  border-radius: 10px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
   font-family: inherit;
   font-size: 12px;
   font-weight: 600;
@@ -421,8 +563,8 @@ html, body {
   border: 0;
   background: var(--accent-soft);
   color: var(--accent);
-  height: 30px;
-  padding: 0 11px;
+  height: 28px;
+  padding: 0 10px;
   border-radius: 999px;
   font-family: inherit;
   font-size: 12px;
@@ -454,7 +596,7 @@ html, body {
 .composer {
   flex: 0 0 auto;
   background: var(--card);
-  padding: 10px 12px;
+  padding: 9px 12px;
   padding-bottom: max(12px, env(safe-area-inset-bottom));
   display: flex;
   align-items: flex-end;
@@ -481,7 +623,7 @@ textarea#inputText {
   background: transparent;
   color: var(--text);
   font-family: inherit;
-  font-size: 15.5px;
+  font-size: 15px;
   line-height: 1.42;
   padding: 9px 0;
   resize: none;
@@ -494,7 +636,7 @@ textarea#inputText::placeholder { color: var(--faint); }
   border: 0;
   background: transparent;
   color: var(--quiet);
-  width: 32px;
+  width: 30px;
   height: 38px;
   font-size: 18px;
   cursor: pointer;
@@ -508,11 +650,11 @@ textarea#inputText::placeholder { color: var(--faint); }
   border: 0;
   background: var(--key);
   color: var(--on-key);
-  height: 46px;
-  padding: 0 18px;
-  border-radius: 23px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 22px;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   flex: 0 0 auto;
   cursor: pointer;
@@ -532,15 +674,34 @@ textarea#inputText::placeholder { color: var(--faint); }
 .overlay.show { display: flex; }
 .dialog {
   width: 100%;
-  max-width: 340px;
+  max-width: 360px;
   background: var(--card);
   border-radius: 22px;
   padding: 20px;
   box-shadow: var(--shadow-float);
 }
 .dialog h3 { margin: 0 0 8px; font-size: 17px; font-weight: 700; }
-.dialog p { margin: 0 0 18px; font-size: 14px; color: var(--quiet); line-height: 1.5; }
-.dialog-actions { display: flex; gap: 8px; }
+.dialog p { margin: 0 0 14px; font-size: 13.5px; color: var(--quiet); line-height: 1.5; }
+.field-label {
+  display: block;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--quiet);
+  margin: 10px 0 5px;
+}
+.field-input, .field-select {
+  width: 100%;
+  height: 42px;
+  border: 0;
+  outline: none;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 14.5px;
+}
+.dialog-actions { display: flex; gap: 8px; margin-top: 16px; }
 .dialog-btn {
   appearance: none;
   border: 0;
@@ -548,11 +709,12 @@ textarea#inputText::placeholder { color: var(--faint); }
   height: 44px;
   border-radius: 14px;
   font-family: inherit;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 .dialog-btn.cancel { background: var(--fill); color: var(--text); }
+.dialog-btn.primary { background: var(--key); color: var(--on-key); }
 .dialog-btn.danger { background: var(--red); color: #FFFFFF; }
 
 .toast {
@@ -583,12 +745,12 @@ textarea#inputText::placeholder { color: var(--faint); }
   <header class="header">
     <div class="header-row">
       <div class="title-wrap">
-        <img src="/icon-192.png" alt="한영 실시간 번역기 아이콘" class="brand-icon">
+        <img src="/icon-192.png" alt="실시간 번역기 아이콘" class="brand-icon">
         <div>
-          <h1 class="title">한영 실시간 번역기</h1>
+          <h1 class="title">실시간 번역기 · 한·영·일</h1>
           <p class="subtitle">
             <span class="status-dot"></span>
-            <span id="statusText">타이핑하는 순간 자동 번역</span>
+            <span id="statusText">타이핑·음성 입력 즉시 번역</span>
           </p>
         </div>
       </div>
@@ -597,12 +759,30 @@ textarea#inputText::placeholder { color: var(--faint); }
         <button type="button" class="icon-btn danger-text" id="clearAllBtn">비우기</button>
       </div>
     </div>
+
+    <div class="tab-switch" role="tablist" aria-label="화면 전환">
+      <button type="button" class="tab-btn active" id="tabSoloBtn" role="tab" aria-selected="true">내 번역</button>
+      <button type="button" class="tab-btn" id="tabRoomBtn" role="tab" aria-selected="false">💬 함께 대화</button>
+    </div>
+
     <div class="mode-strip" id="modeStrip" role="tablist" aria-label="번역 방향">
       <button type="button" class="mode-pill active" data-mode="auto">자동 (한↔영)</button>
+      <button type="button" class="mode-pill" data-mode="ko-en-ja">한·영·일</button>
+      <button type="button" class="mode-pill" data-mode="ko-ja">한 ↔ 일</button>
       <button type="button" class="mode-pill" data-mode="ko-en">한 → 영</button>
       <button type="button" class="mode-pill" data-mode="en-ko">영 → 한</button>
       <button type="button" class="mode-pill" data-mode="multi">한·영·스</button>
-      <button type="button" class="mode-pill" data-mode="ko-ja">한 ↔ 일</button>
+    </div>
+
+    <div class="room-bar" id="roomBar">
+      <div class="room-info">
+        <span class="room-code-pill" id="roomCodeBadge">#MAIN</span>
+        <span class="room-me" id="roomMeLabel">내 설정</span>
+      </div>
+      <div class="room-actions">
+        <button type="button" class="room-btn" id="roomConfigBtn">설정</button>
+        <button type="button" class="room-btn primary" id="roomShareBtn">초대 링크</button>
+      </div>
     </div>
   </header>
 
@@ -619,13 +799,14 @@ textarea#inputText::placeholder { color: var(--faint); }
   </div>
 
   <div class="voice-bar" id="voiceBar">
-    <button type="button" class="voice-btn" id="micKoBtn" data-lang="ko-KR">🎤 한국어 말하기</button>
-    <button type="button" class="voice-btn" id="micEnBtn" data-lang="en-US">🎤 English 말하기</button>
+    <button type="button" class="voice-btn" id="micKoBtn" data-lang="ko-KR">🎤 한국어</button>
+    <button type="button" class="voice-btn" id="micEnBtn" data-lang="en-US">🎤 English</button>
+    <button type="button" class="voice-btn" id="micJaBtn" data-lang="ja-JP">🎤 日本語</button>
   </div>
 
   <footer class="composer">
     <div class="input-shell">
-      <textarea id="inputText" rows="1" placeholder="한글이나 영어를 입력하면 바로 번역돼요"></textarea>
+      <textarea id="inputText" rows="1" placeholder="한글·영어·일본어로 입력해 보세요"></textarea>
       <button type="button" class="clear-input" id="clearInputBtn" aria-label="입력 지우기">×</button>
     </div>
     <button type="button" class="send-btn" id="sendBtn" disabled>전송</button>
@@ -634,11 +815,33 @@ textarea#inputText::placeholder { color: var(--faint); }
 
 <div class="overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
   <div class="dialog">
-    <h3 id="confirmTitle">대화 기록을 모두 비울까요?</h3>
-    <p>이 기기에 저장된 번역 기록이 모두 삭제돼요.</p>
+    <h3 id="confirmTitle">기록을 모두 비울까요?</h3>
+    <p id="confirmDesc">이 기기에 저장된 번역 기록이 모두 삭제돼요.</p>
     <div class="dialog-actions">
       <button type="button" class="dialog-btn cancel" id="cancelClearBtn">취소</button>
       <button type="button" class="dialog-btn danger" id="confirmClearBtn">모두 비우기</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="roomOverlay" role="dialog" aria-modal="true" aria-labelledby="roomDialogTitle">
+  <div class="dialog">
+    <h3 id="roomDialogTitle">대화방 & 내 프로필</h3>
+    <p>같은 방 코드로 들어온 사람끼리 카톡처럼 실시간 자동 번역 대화를 할 수 있어요.</p>
+    <label class="field-label" for="roomCodeInput">방 코드 (영문·숫자)</label>
+    <input type="text" id="roomCodeInput" class="field-input" maxlength="24" placeholder="예: GOLF12">
+    <label class="field-label" for="myNameInput">내 닉네임</label>
+    <input type="text" id="myNameInput" class="field-input" maxlength="24" placeholder="예: 종민">
+    <label class="field-label" for="myLangSelect">내가 주로 쓰는 언어</label>
+    <select id="myLangSelect" class="field-select">
+      <option value="ko">🇰🇷 한국어</option>
+      <option value="en">🇺🇸 English</option>
+      <option value="ja">🇯🇵 日本語</option>
+      <option value="es">🇪🇸 Español</option>
+    </select>
+    <div class="dialog-actions">
+      <button type="button" class="dialog-btn cancel" id="roomCancelBtn">닫기</button>
+      <button type="button" class="dialog-btn primary" id="roomSaveBtn">저장·입장</button>
     </div>
   </div>
 </div>
@@ -650,12 +853,16 @@ textarea#inputText::placeholder { color: var(--faint); }
   const STORAGE_KEY_MSGS = "ko_en_tr_messages_v1";
   const STORAGE_KEY_MODE = "ko_en_tr_mode_v1";
   const STORAGE_KEY_AUTOSPEAK = "ko_en_tr_autospeak_v1";
+  const STORAGE_KEY_UID = "ko_en_tr_uid_v1";
+  const STORAGE_KEY_NAME = "ko_en_tr_name_v1";
+  const STORAGE_KEY_LANG = "ko_en_tr_lang_v1";
+  const STORAGE_KEY_ROOM = "ko_en_tr_room_v1";
 
   const LANG_META = {
-    ko: { name: "Korean", flag: "🇰🇷", tts: "ko-KR" },
-    en: { name: "English", flag: "🇺🇸", tts: "en-US" },
-    es: { name: "Spanish", flag: "🇪🇸", tts: "es-ES" },
-    ja: { name: "Japanese", flag: "🇯🇵", tts: "ja-JP" }
+    ko: { name: "Korean", koName: "한국어", flag: "🇰🇷", tts: "ko-KR" },
+    en: { name: "English", koName: "영어", flag: "🇺🇸", tts: "en-US" },
+    ja: { name: "Japanese", koName: "일본어", flag: "🇯🇵", tts: "ja-JP" },
+    es: { name: "Spanish", koName: "스페인어", flag: "🇪🇸", tts: "es-ES" }
   };
 
   const SEED_MESSAGES = [
@@ -663,16 +870,22 @@ textarea#inputText::placeholder { color: var(--faint); }
       id: 1,
       original: "안녕하세요! 내일 몇 시에 만나요?",
       source_lang: "ko",
-      mode: "auto",
-      translations: [{ lang: "en", text: "Hello! What time are we meeting tomorrow?" }],
+      mode: "ko-en-ja",
+      translations: [
+        { lang: "en", text: "Hello! What time are we meeting tomorrow?" },
+        { lang: "ja", text: "こんにちは！明日は何時に会いますか？" }
+      ],
       created_at: new Date().toISOString()
     },
     {
       id: 2,
-      original: "Could we move our meeting to 3 PM?",
-      source_lang: "en",
-      mode: "auto",
-      translations: [{ lang: "ko", text: "회의 시간을 오후 3시로 옮길 수 있을까요?" }],
+      original: "明日、午後3時に会議を始めましょうか？",
+      source_lang: "ja",
+      mode: "ko-en-ja",
+      translations: [
+        { lang: "ko", text: "내일 오후 3시에 회의를 시작할까요?" },
+        { lang: "en", text: "Shall we start the meeting at 3 PM tomorrow?" }
+      ],
       created_at: new Date().toISOString()
     }
   ];
@@ -680,8 +893,36 @@ textarea#inputText::placeholder { color: var(--faint); }
   const SAMPLES = [
     "안녕하세요! 내일 몇 시에 만나요?",
     "Can you check the updated schedule and let me know?",
-    "오늘 저녁에 시간 되시나요?"
+    "今日のお昼は何を食べましょうか？"
   ];
+
+  function getOrCreateUid() {
+    try {
+      let id = localStorage.getItem(STORAGE_KEY_UID);
+      if (!id) {
+        id = "u_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+        localStorage.setItem(STORAGE_KEY_UID, id);
+      }
+      return id;
+    } catch {
+      return "u_" + Math.random().toString(36).slice(2, 10);
+    }
+  }
+
+  function sanitizeRoom(raw) {
+    const s = String(raw || "MAIN").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    return (s || "MAIN").slice(0, 24);
+  }
+
+  function getUrlRoom() {
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const r = p.get("room");
+      return r ? sanitizeRoom(r) : null;
+    } catch {
+      return null;
+    }
+  }
 
   function loadMessages() {
     try {
@@ -695,48 +936,50 @@ textarea#inputText::placeholder { color: var(--faint); }
   }
 
   function saveMessages(list) {
-    try {
-      localStorage.setItem(STORAGE_KEY_MSGS, JSON.stringify(list.slice(-150)));
-    } catch {}
+    try { localStorage.setItem(STORAGE_KEY_MSGS, JSON.stringify(list.slice(-150))); } catch {}
   }
 
-  function loadMode() {
+  function loadPref(key, fallback) {
     try {
-      return localStorage.getItem(STORAGE_KEY_MODE) || "auto";
+      const v = localStorage.getItem(key);
+      return v === null ? fallback : v;
     } catch {
-      return "auto";
+      return fallback;
     }
   }
 
-  function saveMode(mode) {
-    try {
-      localStorage.setItem(STORAGE_KEY_MODE, mode);
-    } catch {}
+  function savePref(key, val) {
+    try { localStorage.setItem(key, val); } catch {}
   }
 
-  function loadAutoSpeak() {
-    try {
-      const v = localStorage.getItem(STORAGE_KEY_AUTOSPEAK);
-      return v === null ? true : v === "1";
-    } catch {
-      return true;
-    }
-  }
+  const initialUrlRoom = getUrlRoom();
 
-  function saveAutoSpeak(on) {
-    try { localStorage.setItem(STORAGE_KEY_AUTOSPEAK, on ? "1" : "0"); } catch {}
-  }
-
-  let state = {
-    mode: loadMode(),
-    autoSpeak: loadAutoSpeak(),
+  const state = {
+    tab: initialUrlRoom ? "room" : "solo",
+    mode: loadPref(STORAGE_KEY_MODE, "ko-en-ja"),
+    autoSpeak: loadPref(STORAGE_KEY_AUTOSPEAK, "1") === "1",
     messages: loadMessages(),
     liveResult: null,
-    liveReqId: 0
+    liveReqId: 0,
+    uid: getOrCreateUid(),
+    myName: loadPref(STORAGE_KEY_NAME, "나"),
+    myLang: loadPref(STORAGE_KEY_LANG, "ko"),
+    roomCode: initialUrlRoom || sanitizeRoom(loadPref(STORAGE_KEY_ROOM, "MAIN")),
+    roomMessages: [],
+    roomConfigured: true,
+    roomLoading: false,
+    roomLastId: 0
   };
 
   const feedEl = document.getElementById("feed");
   const modeStrip = document.getElementById("modeStrip");
+  const roomBar = document.getElementById("roomBar");
+  const roomCodeBadge = document.getElementById("roomCodeBadge");
+  const roomMeLabel = document.getElementById("roomMeLabel");
+  const roomConfigBtn = document.getElementById("roomConfigBtn");
+  const roomShareBtn = document.getElementById("roomShareBtn");
+  const tabSoloBtn = document.getElementById("tabSoloBtn");
+  const tabRoomBtn = document.getElementById("tabRoomBtn");
   const inputEl = document.getElementById("inputText");
   const clearInputBtn = document.getElementById("clearInputBtn");
   const sendBtn = document.getElementById("sendBtn");
@@ -748,20 +991,30 @@ textarea#inputText::placeholder { color: var(--faint); }
   const autoSpeakBtn = document.getElementById("autoSpeakBtn");
   const micKoBtn = document.getElementById("micKoBtn");
   const micEnBtn = document.getElementById("micEnBtn");
+  const micJaBtn = document.getElementById("micJaBtn");
   const clearAllBtn = document.getElementById("clearAllBtn");
   const confirmOverlay = document.getElementById("confirmOverlay");
+  const confirmTitle = document.getElementById("confirmTitle");
+  const confirmDesc = document.getElementById("confirmDesc");
   const cancelClearBtn = document.getElementById("cancelClearBtn");
   const confirmClearBtn = document.getElementById("confirmClearBtn");
+  const roomOverlay = document.getElementById("roomOverlay");
+  const roomCodeInput = document.getElementById("roomCodeInput");
+  const myNameInput = document.getElementById("myNameInput");
+  const myLangSelect = document.getElementById("myLangSelect");
+  const roomCancelBtn = document.getElementById("roomCancelBtn");
+  const roomSaveBtn = document.getElementById("roomSaveBtn");
   const toastEl = document.getElementById("toast");
 
   let toastTimer = null;
   let debounceTimer = null;
+  let pollTimer = null;
 
   function showToast(msg) {
     toastEl.textContent = msg;
     toastEl.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1700);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 1900);
   }
 
   function escapeHtml(s) {
@@ -798,17 +1051,14 @@ textarea#inputText::placeholder { color: var(--faint); }
     let ok = false;
     try { ok = document.execCommand("copy"); } catch {}
     document.body.removeChild(ta);
-    showToast(ok ? label : "번역문을 길게 눌러 복사해 주세요");
+    showToast(ok ? label : "길게 눌러 복사해 주세요");
   }
 
   let currentAudio = null;
 
   function stopSpeaking() {
     if (currentAudio) {
-      try {
-        currentAudio.pause();
-        currentAudio.currentTime = 0;
-      } catch {}
+      try { currentAudio.pause(); currentAudio.currentTime = 0; } catch {}
       currentAudio = null;
     }
     if ("speechSynthesis" in window) {
@@ -818,17 +1068,14 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   function playServerTTS(text, langCode) {
     const shortLang = (langCode || "en").slice(0, 2).toLowerCase();
-    const q = encodeURIComponent(text.slice(0, 190));
-    const url = `/api/tts?lang=${encodeURIComponent(shortLang)}&text=${q}`;
+    const url = `/api/tts?lang=${encodeURIComponent(shortLang)}&text=${encodeURIComponent(text.slice(0, 190))}`;
     const audio = new Audio(url);
     currentAudio = audio;
     audio.onerror = () => {
       if (currentAudio === audio) currentAudio = null;
       showToast("음성 재생에 실패했어요");
     };
-    audio.onended = () => {
-      if (currentAudio === audio) currentAudio = null;
-    };
+    audio.onended = () => { if (currentAudio === audio) currentAudio = null; };
     const p = audio.play();
     if (p && typeof p.catch === "function") {
       p.catch(() => {
@@ -842,22 +1089,17 @@ textarea#inputText::placeholder { color: var(--faint); }
     stopSpeaking();
     const shortLang = (langCode || "en").slice(0, 2).toLowerCase();
     const targetBcp = (LANG_META[shortLang] && LANG_META[shortLang].tts) || "en-US";
-
-    // Always use server MP3 TTS for Japanese & Spanish (Android phones often lack ja-JP/es-ES local voices)
     if (shortLang === "ja" || shortLang === "es") {
       playServerTTS(text, shortLang);
       return;
     }
-
     if (!("speechSynthesis" in window)) {
       playServerTTS(text, shortLang);
       return;
     }
-
     try {
       const voices = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
       const match = voices.find(v => (v.lang || "").toLowerCase().startsWith(shortLang));
-      // If voice list already loaded and no local voice matches, fall back to server TTS
       if (voices.length > 0 && !match) {
         playServerTTS(text, shortLang);
         return;
@@ -885,12 +1127,43 @@ textarea#inputText::placeholder { color: var(--faint); }
     });
   }
 
-  function renderFeed() {
+  function updateRoomHeader() {
+    roomCodeBadge.textContent = `#${state.roomCode}`;
+    const meta = LANG_META[state.myLang] || LANG_META.ko;
+    roomMeLabel.textContent = `${meta.flag} ${state.myName}`;
+  }
+
+  function updateTabUI() {
+    const isRoom = state.tab === "room";
+    tabSoloBtn.classList.toggle("active", !isRoom);
+    tabSoloBtn.setAttribute("aria-selected", !isRoom ? "true" : "false");
+    tabRoomBtn.classList.toggle("active", isRoom);
+    tabRoomBtn.setAttribute("aria-selected", isRoom ? "true" : "false");
+    modeStrip.style.display = isRoom ? "none" : "flex";
+    roomBar.classList.toggle("show", isRoom);
+    hidePreview();
+    if (isRoom) {
+      inputEl.placeholder = `${(LANG_META[state.myLang] || LANG_META.ko).koName}로 입력하면 상대 언어로 자동 번역돼요`;
+      statusText.textContent = `#${state.roomCode} 실시간 대화방`;
+      updateRoomHeader();
+      renderRoomFeed();
+      fetchRoomMessages(true);
+      startPolling();
+    } else {
+      stopPolling();
+      inputEl.placeholder = "한글·영어·일본어로 입력해 보세요";
+      statusText.textContent = "타이핑·음성 입력 즉시 번역";
+      renderSoloFeed();
+    }
+    scrollToBottom();
+  }
+
+  function renderSoloFeed() {
     if (!state.messages.length) {
       feedEl.innerHTML = `
         <div class="empty-state">
           <p class="empty-title">바로 입력해 보세요</p>
-          <p class="empty-desc">한글을 쓰면 영어로, 영어를 쓰면 한글로<br>타이핑하는 순간 실시간 번역돼요.</p>
+          <p class="empty-desc">한글·영어·일본어를 입력하거나 말하면<br>즉시 실시간으로 번역해 드려요.</p>
           <div class="sample-chips">
             ${SAMPLES.map(s => `<button type="button" class="sample-chip" data-sample="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join("")}
           </div>
@@ -946,7 +1219,108 @@ textarea#inputText::placeholder { color: var(--faint); }
     }).join("");
 
     feedEl.querySelectorAll("[data-act]").forEach(btn => {
-      btn.addEventListener("click", () => handleMessageAction(btn));
+      btn.addEventListener("click", () => handleSoloAction(btn));
+    });
+  }
+
+  function renderRoomFeed() {
+    if (!state.roomConfigured) {
+      feedEl.innerHTML = `
+        <div class="notice-card">
+          <span class="notice-badge">초기 연결 필요</span>
+          <h3 class="notice-title">웹 대화방 서버 연결 전이에요</h3>
+          <p class="notice-desc">
+            내 번역(한·영·일·음성)은 지금 바로 쓸 수 있어요.<br><br>
+            여러 사람과 카톡처럼 이 웹 링크로 대화하려면 Vercel 프로젝트에 Supabase 환경변수(<code>SUPABASE_URL</code>, <code>SUPABASE_PUBLISHABLE_KEY</code>)와 <code>translator_messages</code> 테이블을 한 번만 연결하면 돼요.<br><br>
+            피클 앱을 쓰는 친구와 바로 쓰시려면 <b>피클 미니앱 → ⋯ → 공유 → 함께 쓰기 초대</b>로 지금도 즉시 대화할 수 있어요!
+          </p>
+          <div class="notice-actions">
+            <button type="button" class="room-btn primary" id="backToSoloBtn">내 번역으로 돌아가기</button>
+          </div>
+        </div>
+      `;
+      const b = document.getElementById("backToSoloBtn");
+      if (b) b.addEventListener("click", () => { state.tab = "solo"; updateTabUI(); });
+      return;
+    }
+
+    if (!state.roomMessages.length) {
+      feedEl.innerHTML = `
+        <div class="empty-state">
+          <p class="empty-title">#${escapeHtml(state.roomCode)} 대화방이 열렸어요</p>
+          <p class="empty-desc">위 <b>초대 링크</b>를 복사해 카톡으로 보내면<br>서로 자기 언어로 입력해도 실시간 자동 번역돼요.</p>
+        </div>
+      `;
+      return;
+    }
+
+    feedEl.innerHTML = state.roomMessages.map(msg => {
+      const isMine = msg.sender_id === state.uid;
+      const trs = Array.isArray(msg.translations) ? msg.translations : [];
+      const srcMeta = LANG_META[msg.source_lang] || LANG_META[msg.sender_lang] || { flag: "🌐", name: "Text" };
+      const myTr = trs.find(t => t.lang === state.myLang);
+      const otherTrs = trs.filter(t => t.lang !== state.myLang);
+
+      if (isMine) {
+        const previewHtml = trs.map(t => {
+          const m = LANG_META[t.lang] || { flag: "🌐" };
+          return `<div>${m.flag} ${escapeHtml(t.text)}</div>`;
+        }).join("");
+        return `
+          <section class="exchange" data-room-msg-id="${msg.id}">
+            <div class="bubble-row user">
+              <div class="user-bubble">
+                <div class="user-text">${escapeHtml(msg.original)}</div>
+                ${previewHtml ? `<div class="user-sub-tr">${previewHtml}</div>` : ""}
+                <div class="bubble-meta">${escapeHtml(msg.sender_name || state.myName)} · ${escapeHtml(formatTime(msg.created_at))}</div>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      const orderedTrs = myTr ? [myTr, ...otherTrs] : trs;
+      const trHtml = orderedTrs.map((t, idx) => {
+        const m = LANG_META[t.lang] || { flag: "🌐", name: t.lang };
+        return `
+          <div class="tr-block">
+            <div class="tr-lang"><span>${m.flag}</span><span>${escapeHtml(m.name)}</span></div>
+            <div class="tr-text">${escapeHtml(t.text)}</div>
+            <div class="tr-actions">
+              <button type="button" class="act-btn primary" data-ract="copy" data-rid="${msg.id}" data-lang="${escapeHtml(t.lang)}">복사</button>
+              <button type="button" class="act-btn" data-ract="speak" data-rid="${msg.id}" data-lang="${escapeHtml(t.lang)}">듣기</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <section class="exchange" data-room-msg-id="${msg.id}">
+          <div class="sender-name">${srcMeta.flag} ${escapeHtml(msg.sender_name || "상대방")} · ${escapeHtml(formatTime(msg.created_at))}</div>
+          <div class="bubble-row bot">
+            <div class="bot-bubble">
+              <div class="quote-box">
+                <div class="quote-label">원문 (${escapeHtml(srcMeta.name)})</div>
+                <div class="quote-text">${escapeHtml(msg.original)}</div>
+              </div>
+              ${trHtml}
+            </div>
+          </div>
+        </section>
+      `;
+    }).join("");
+
+    feedEl.querySelectorAll("[data-ract]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = Number(btn.dataset.rid);
+        const lang = btn.dataset.lang;
+        const msg = state.roomMessages.find(m => Number(m.id) === id);
+        if (!msg) return;
+        const tr = (msg.translations || []).find(t => t.lang === lang);
+        if (!tr) return;
+        if (btn.dataset.ract === "copy") copyText(tr.text, "번역문을 복사했어요");
+        else if (btn.dataset.ract === "speak") speakText(tr.text, tr.lang);
+      });
     });
   }
 
@@ -954,7 +1328,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     requestAnimationFrame(() => { feedEl.scrollTop = feedEl.scrollHeight; });
   }
 
-  function handleMessageAction(btn) {
+  function handleSoloAction(btn) {
     const act = btn.dataset.act;
     const id = Number(btn.dataset.id);
     const idx = Number(btn.dataset.idx || 0);
@@ -964,7 +1338,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     if (act === "delete") {
       state.messages = state.messages.filter(m => m.id !== id);
       saveMessages(state.messages);
-      renderFeed();
+      renderSoloFeed();
       showToast("삭제했어요");
       return;
     }
@@ -972,13 +1346,9 @@ textarea#inputText::placeholder { color: var(--faint); }
     const tr = (item.translations || [])[idx];
     if (!tr) return;
 
-    if (act === "copy") {
-      copyText(tr.text, "번역문을 복사했어요");
-    } else if (act === "both") {
-      copyText(`${item.original}\n\n${tr.text}`, "원문+번역을 복사했어요");
-    } else if (act === "speak") {
-      speakText(tr.text, tr.lang);
-    }
+    if (act === "copy") copyText(tr.text, "번역문을 복사했어요");
+    else if (act === "both") copyText(`${item.original}\n\n${tr.text}`, "원문+번역을 복사했어요");
+    else if (act === "speak") speakText(tr.text, tr.lang);
   }
 
   function autoGrow() {
@@ -1026,6 +1396,7 @@ textarea#inputText::placeholder { color: var(--faint); }
   }
 
   async function requestLiveTranslate(text) {
+    if (state.tab === "room") return;
     const reqId = ++state.liveReqId;
     renderPreviewLoading();
     try {
@@ -1051,9 +1422,120 @@ textarea#inputText::placeholder { color: var(--faint); }
     }
   }
 
+  async function fetchRoomMessages(full = false) {
+    if (state.tab !== "room" || state.roomLoading) return;
+    state.roomLoading = true;
+    try {
+      const after = full ? 0 : state.roomLastId;
+      const res = await fetch(`/api/room?room=${encodeURIComponent(state.roomCode)}&after=${after}`);
+      const data = await res.json();
+      if (data.configured === false) {
+        state.roomConfigured = false;
+        stopPolling();
+        renderRoomFeed();
+        return;
+      }
+      state.roomConfigured = true;
+      if (!res.ok || !data.ok) return;
+      const incoming = Array.isArray(data.messages) ? data.messages : [];
+      if (full) {
+        state.roomMessages = incoming;
+        state.roomLastId = incoming.length ? Number(incoming[incoming.length - 1].id || 0) : 0;
+        renderRoomFeed();
+        scrollToBottom();
+      } else if (incoming.length > 0) {
+        const prevIds = new Set(state.roomMessages.map(m => Number(m.id)));
+        const fresh = incoming.filter(m => !prevIds.has(Number(m.id)));
+        if (fresh.length > 0) {
+          state.roomMessages.push(...fresh);
+          state.roomLastId = Number(fresh[fresh.length - 1].id || state.roomLastId);
+          renderRoomFeed();
+          scrollToBottom();
+          const latest = fresh[fresh.length - 1];
+          if (state.autoSpeak && latest.sender_id !== state.uid) {
+            const myTr = (latest.translations || []).find(t => t.lang === state.myLang);
+            if (myTr) speakText(myTr.text, myTr.lang);
+          }
+        }
+      }
+    } catch {
+      // silent retry on next poll
+    } finally {
+      state.roomLoading = false;
+    }
+  }
+
+  function startPolling() {
+    stopPolling();
+    if (!state.roomConfigured) return;
+    pollTimer = setInterval(() => {
+      if (document.visibilityState === "visible" && state.tab === "room") {
+        fetchRoomMessages(false);
+      }
+    }, 2500);
+  }
+
+  function stopPolling() {
+    if (pollTimer) {
+      clearInterval(pollTimer);
+      pollTimer = null;
+    }
+  }
+
   async function sendCurrent() {
     const text = inputEl.value.trim();
     if (!text) return;
+
+    if (state.tab === "room") {
+      if (!state.roomConfigured) {
+        showToast("먼저 대화방 서버를 연결해 주세요");
+        return;
+      }
+      inputEl.value = "";
+      autoGrow();
+      statusText.textContent = "번역 후 전송 중...";
+      try {
+        const res = await fetch("/api/room", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            action: "send",
+            room: state.roomCode,
+            senderId: state.uid,
+            senderName: state.myName,
+            senderLang: state.myLang,
+            text
+          })
+        });
+        const data = await res.json();
+        if (data.configured === false) {
+          state.roomConfigured = false;
+          renderRoomFeed();
+          return;
+        }
+        if (!res.ok || !data.ok) {
+          showToast("메시지 전송에 실패했어요");
+          inputEl.value = text;
+          autoGrow();
+        } else if (data.item) {
+          const exists = state.roomMessages.some(m => Number(m.id) === Number(data.item.id));
+          if (!exists) {
+            state.roomMessages.push(data.item);
+            state.roomLastId = Math.max(state.roomLastId, Number(data.item.id || 0));
+          }
+          renderRoomFeed();
+          scrollToBottom();
+        }
+      } catch {
+        showToast("네트워크 연결을 확인해 주세요");
+        inputEl.value = text;
+        autoGrow();
+      } finally {
+        statusText.textContent = `#${state.roomCode} 실시간 대화방`;
+      }
+      return;
+    }
+
     hidePreview();
     inputEl.value = "";
     autoGrow();
@@ -1081,7 +1563,7 @@ textarea#inputText::placeholder { color: var(--faint); }
         };
         state.messages.push(item);
         saveMessages(state.messages);
-        renderFeed();
+        renderSoloFeed();
         scrollToBottom();
         if (state.autoSpeak && item.translations && item.translations.length > 0) {
           speakText(item.translations[0].text, item.translations[0].lang);
@@ -1092,16 +1574,19 @@ textarea#inputText::placeholder { color: var(--faint); }
       inputEl.value = text;
       autoGrow();
     } finally {
-      statusText.textContent = "타이핑하는 순간 자동 번역";
+      statusText.textContent = "타이핑·음성 입력 즉시 번역";
     }
   }
+
+  tabSoloBtn.addEventListener("click", () => { state.tab = "solo"; updateTabUI(); });
+  tabRoomBtn.addEventListener("click", () => { state.tab = "room"; updateTabUI(); });
 
   modeStrip.querySelectorAll(".mode-pill").forEach(btn => {
     btn.addEventListener("click", () => {
       const nextMode = btn.dataset.mode;
       if (nextMode === state.mode) return;
       state.mode = nextMode;
-      saveMode(nextMode);
+      savePref(STORAGE_KEY_MODE, nextMode);
       updateModePills();
       const text = inputEl.value.trim();
       if (text) requestLiveTranslate(text);
@@ -1110,6 +1595,7 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   inputEl.addEventListener("input", () => {
     autoGrow();
+    if (state.tab === "room") return;
     const text = inputEl.value.trim();
     clearTimeout(debounceTimer);
     if (!text) {
@@ -1137,30 +1623,99 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   previewCopyBtn.addEventListener("click", () => {
     if (!state.liveResult || !state.liveResult.translations) return;
-    const text = state.liveResult.translations.map(t => t.text).join("\n");
-    copyText(text, "실시간 번역을 복사했어요");
+    copyText(state.liveResult.translations.map(t => t.text).join("\n"), "실시간 번역을 복사했어요");
+  });
+
+  roomConfigBtn.addEventListener("click", () => {
+    roomCodeInput.value = state.roomCode;
+    myNameInput.value = state.myName;
+    myLangSelect.value = state.myLang;
+    roomOverlay.classList.add("show");
+  });
+  roomCancelBtn.addEventListener("click", () => roomOverlay.classList.remove("show"));
+  roomOverlay.addEventListener("click", e => { if (e.target === roomOverlay) roomOverlay.classList.remove("show"); });
+  roomSaveBtn.addEventListener("click", () => {
+    const nextRoom = sanitizeRoom(roomCodeInput.value);
+    const nextName = (myNameInput.value || "").trim().slice(0, 24) || "나";
+    const nextLang = myLangSelect.value || "ko";
+    state.roomCode = nextRoom;
+    state.myName = nextName;
+    state.myLang = nextLang;
+    state.roomMessages = [];
+    state.roomLastId = 0;
+    savePref(STORAGE_KEY_ROOM, nextRoom);
+    savePref(STORAGE_KEY_NAME, nextName);
+    savePref(STORAGE_KEY_LANG, nextLang);
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set("room", nextRoom);
+      window.history.replaceState({}, "", url.toString());
+    } catch {}
+    roomOverlay.classList.remove("show");
+    updateRoomHeader();
+    renderRoomFeed();
+    fetchRoomMessages(true);
+    showToast(`#${nextRoom} 방으로 입장했어요`);
+  });
+
+  roomShareBtn.addEventListener("click", () => {
+    const shareUrl = `${window.location.origin}/?room=${encodeURIComponent(state.roomCode)}`;
+    if (navigator.share) {
+      navigator.share({
+        title: `실시간 번역 대화방 #${state.roomCode}`,
+        text: `함께 대화방 #${state.roomCode}에 들어오면 한·영·일 자동 번역으로 대화할 수 있어요.`,
+        url: shareUrl
+      }).catch(() => copyText(shareUrl, "초대 링크를 복사했어요"));
+    } else {
+      copyText(shareUrl, "초대 링크를 복사했어요");
+    }
   });
 
   clearAllBtn.addEventListener("click", () => {
-    if (!state.messages.length) {
-      showToast("지울 기록이 없어요");
-      return;
+    if (state.tab === "room") {
+      if (!state.roomConfigured || !state.roomMessages.length) {
+        showToast("지울 대화가 없어요");
+        return;
+      }
+      confirmTitle.textContent = `#${state.roomCode} 방 대화를 비울까요?`;
+      confirmDesc.textContent = "이 방에 있는 모든 사람의 화면에서 메시지가 삭제돼요.";
+    } else {
+      if (!state.messages.length) {
+        showToast("지울 기록이 없어요");
+        return;
+      }
+      confirmTitle.textContent = "번역 기록을 모두 비울까요?";
+      confirmDesc.textContent = "이 기기에 저장된 번역 기록이 모두 삭제돼요.";
     }
     confirmOverlay.classList.add("show");
   });
   cancelClearBtn.addEventListener("click", () => confirmOverlay.classList.remove("show"));
-  confirmOverlay.addEventListener("click", e => {
-    if (e.target === confirmOverlay) confirmOverlay.classList.remove("show");
-  });
-  confirmClearBtn.addEventListener("click", () => {
+  confirmOverlay.addEventListener("click", e => { if (e.target === confirmOverlay) confirmOverlay.classList.remove("show"); });
+  confirmClearBtn.addEventListener("click", async () => {
     confirmOverlay.classList.remove("show");
+    if (state.tab === "room") {
+      try {
+        await fetch("/api/room", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "clear", room: state.roomCode })
+        });
+        state.roomMessages = [];
+        state.roomLastId = 0;
+        renderRoomFeed();
+        showToast("대화방을 비웠어요");
+      } catch {
+        showToast("삭제하지 못했어요");
+      }
+      return;
+    }
     state.messages = [];
     saveMessages(state.messages);
-    renderFeed();
+    renderSoloFeed();
     showToast("기록을 모두 비웠어요");
   });
 
-  // Voice recognition (Web Speech API)
+  // Voice recognition (KO / EN / JA)
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   let activeRec = null;
   let activeRecLang = null;
@@ -1170,11 +1725,13 @@ textarea#inputText::placeholder { color: var(--faint); }
   function resetMicUI() {
     micKoBtn.classList.remove("recording");
     micEnBtn.classList.remove("recording");
-    micKoBtn.textContent = "🎤 한국어 말하기";
-    micEnBtn.textContent = "🎤 English 말하기";
+    micJaBtn.classList.remove("recording");
+    micKoBtn.textContent = "🎤 한국어";
+    micEnBtn.textContent = "🎤 English";
+    micJaBtn.textContent = "🎤 日本語";
     activeRec = null;
     activeRecLang = null;
-    statusText.textContent = "타이핑·음성 입력 즉시 번역";
+    statusText.textContent = state.tab === "room" ? `#${state.roomCode} 실시간 대화방` : "타이핑·음성 입력 즉시 번역";
   }
 
   function stopVoice() {
@@ -1192,11 +1749,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       stopVoice();
       return;
     }
-    if (activeRec) {
-      stopVoice();
-    }
-
-    // Cancel any TTS before listening
+    if (activeRec) stopVoice();
     stopSpeaking();
 
     finalTranscript = "";
@@ -1213,11 +1766,15 @@ textarea#inputText::placeholder { color: var(--faint); }
 
     if (langCode === "ko-KR") {
       micKoBtn.classList.add("recording");
-      micKoBtn.textContent = "● 듣는 중... (탭해서 완료)";
+      micKoBtn.textContent = "● 듣는 중...";
       statusText.textContent = "한국어로 말씀해 주세요";
+    } else if (langCode === "ja-JP") {
+      micJaBtn.classList.add("recording");
+      micJaBtn.textContent = "● 聞いてます...";
+      statusText.textContent = "일본어로 말씀해 주세요";
     } else {
       micEnBtn.classList.add("recording");
-      micEnBtn.textContent = "● Listening... (Tap to send)";
+      micEnBtn.textContent = "● Listening...";
       statusText.textContent = "영어로 말씀해 주세요";
     }
 
@@ -1226,18 +1783,15 @@ textarea#inputText::placeholder { color: var(--faint); }
       let finals = "";
       for (let i = 0; i < e.results.length; i++) {
         const chunk = e.results[i][0].transcript;
-        if (e.results[i].isFinal) {
-          finals += chunk;
-        } else {
-          interim += chunk;
-        }
+        if (e.results[i].isFinal) finals += chunk;
+        else interim += chunk;
       }
       finalTranscript = finals;
       interimTranscript = interim;
       const combined = (finals + interim).trim();
       inputEl.value = combined;
       autoGrow();
-      if (combined) {
+      if (combined && state.tab === "solo") {
         clearTimeout(debounceTimer);
         debounceTimer = setTimeout(() => requestLiveTranslate(combined), 260);
       }
@@ -1274,21 +1828,25 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   autoSpeakBtn.addEventListener("click", () => {
     state.autoSpeak = !state.autoSpeak;
-    saveAutoSpeak(state.autoSpeak);
+    savePref(STORAGE_KEY_AUTOSPEAK, state.autoSpeak ? "1" : "0");
     updateAutoSpeakUI();
     showToast(state.autoSpeak ? "번역 후 자동으로 읽어 드릴게요" : "자동 읽어주기를 껐어요");
-    if (!state.autoSpeak) {
-      stopSpeaking();
-    }
+    if (!state.autoSpeak) stopSpeaking();
   });
 
   micKoBtn.addEventListener("click", () => toggleVoice("ko-KR"));
   micEnBtn.addEventListener("click", () => toggleVoice("en-US"));
+  micJaBtn.addEventListener("click", () => toggleVoice("ja-JP"));
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && state.tab === "room") {
+      fetchRoomMessages(false);
+    }
+  });
 
   updateAutoSpeakUI();
   updateModePills();
-  renderFeed();
-  scrollToBottom();
+  updateTabUI();
 })();
 </script>
 </body>

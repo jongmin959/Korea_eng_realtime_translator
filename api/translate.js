@@ -1,16 +1,17 @@
-const ALLOWED_MODES = new Set(["auto", "ko-en", "en-ko", "multi", "ko-ja"]);
+const ALLOWED_MODES = new Set(["auto", "ko-en-ja", "ko-en", "en-ko", "multi", "ko-ja"]);
 
-function detectScriptLang(text) {
+export function detectScriptLang(text) {
   const hangul = (text.match(/[\uac00-\ud7a3\u3131-\u318e]/g) || []).length;
   const kana = (text.match(/[\u3040-\u30ff]/g) || []).length;
+  const cjk = (text.match(/[\u4e00-\u9fff]/g) || []).length;
   const latin = (text.match(/[A-Za-z]/g) || []).length;
   if (hangul > 0 && (hangul >= latin * 0.25 || latin === 0)) return "ko";
-  if (kana > 0) return "ja";
+  if (kana > 0 || (cjk > 0 && hangul === 0 && latin === 0)) return "ja";
   if (latin > 0) return "en";
   return "auto";
 }
 
-async function translateGtx(text, sl, tl) {
+export async function translateGtx(text, sl, tl) {
   const params = new URLSearchParams({
     client: "gtx",
     sl,
@@ -30,7 +31,7 @@ async function translateGtx(text, sl, tl) {
   return { text: translated, detected };
 }
 
-async function translateMyMemory(text, sl, tl) {
+export async function translateMyMemory(text, sl, tl) {
   const src = ["ko", "en", "es", "ja"].includes(sl) ? sl : "ko";
   const params = new URLSearchParams({ q: text, langpair: `${src}|${tl}` });
   const res = await fetch(`https://api.mymemory.translated.net/get?${params.toString()}`);
@@ -38,6 +39,33 @@ async function translateMyMemory(text, sl, tl) {
   const data = await res.json();
   const translated = ((data && data.responseData && data.responseData.translatedText) || "").trim();
   return { text: translated, detected: src };
+}
+
+export async function translateToTargets(text, srcHint, targets) {
+  const src = srcHint || "auto";
+  const results = [];
+  let detectedFinal = src;
+
+  for (const tl of targets) {
+    let trText = "";
+    let det = src;
+    try {
+      const out = await translateGtx(text, src, tl);
+      trText = out.text;
+      if (out.detected && out.detected !== "auto") det = out.detected;
+    } catch {
+      const out = await translateMyMemory(text, src === "auto" ? "ko" : src, tl);
+      trText = out.text;
+      if (out.detected) det = out.detected;
+    }
+    if (det && det !== "auto") detectedFinal = det;
+    if (detectedFinal === tl) continue;
+    if (trText && !results.some((x) => x.lang === tl)) {
+      results.push({ lang: tl, text: trText });
+    }
+  }
+
+  return { detectedFinal, results };
 }
 
 export default async function handler(req, res) {
@@ -86,6 +114,12 @@ export default async function handler(req, res) {
       src = "ko";
       targets = ["ja"];
     }
+  } else if (mode === "ko-en-ja") {
+    src = ["ko", "en", "ja"].includes(scriptLang) ? scriptLang : "auto";
+    if (src === "ko") targets = ["en", "ja"];
+    else if (src === "ja") targets = ["ko", "en"];
+    else if (src === "en") targets = ["ko", "ja"];
+    else targets = ["ko", "en", "ja"];
   } else if (mode === "multi") {
     src = ["ko", "en", "ja"].includes(scriptLang) ? scriptLang : "auto";
     if (src === "ko") targets = ["en", "es"];
@@ -152,6 +186,10 @@ export default async function handler(req, res) {
         } else {
           continue;
         }
+      }
+
+      if (mode === "ko-en-ja" && detectedFinal === tl) {
+        continue;
       }
 
       if (trText && !results.some((x) => x.lang === tl)) {
