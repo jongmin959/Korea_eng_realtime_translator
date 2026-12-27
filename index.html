@@ -1450,34 +1450,45 @@ textarea#inputText::placeholder { color: var(--faint); }
     `;
   }
 
+  function isImageFile(file) {
+    if (!file) return false;
+    if ((file.type || "").startsWith("image/")) return true;
+    return /\.(jpe?g|png|webp|gif|heic|heif|bmp|avif)$/i.test(file.name || "");
+  }
+
   function compressImageIfNeeded(file) {
     return new Promise((resolve) => {
       const reader = new FileReader();
       reader.onload = () => {
         const rawUrl = String(reader.result || "");
-        if (!file.type.startsWith("image/") || rawUrl.length <= 900000) {
-          resolve({ name: file.name, mime: file.type || "image/jpeg", size: file.size, data_url: rawUrl });
+        const imgFile = isImageFile(file);
+        if (!imgFile || rawUrl.length <= 500000) {
+          resolve({ name: file.name || "image.jpg", mime: file.type || (imgFile ? "image/jpeg" : "application/octet-stream"), size: file.size, data_url: rawUrl });
           return;
         }
         const img = new Image();
         img.onload = () => {
-          const maxSide = 1280;
-          let w = img.naturalWidth || img.width;
-          let h = img.naturalHeight || img.height;
-          if (Math.max(w, h) > maxSide) {
-            const scale = maxSide / Math.max(w, h);
-            w = Math.round(w * scale);
-            h = Math.round(h * scale);
-          }
-          const canvas = document.createElement("canvas");
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext("2d");
-          ctx.drawImage(img, 0, 0, w, h);
-          const outUrl = canvas.toDataURL("image/jpeg", 0.8);
-          resolve({ name: file.name.replace(/\.[^.]+$/, "") + ".jpg", mime: "image/jpeg", size: Math.round(outUrl.length * 0.75), data_url: outUrl });
+          const encode = (maxSide, quality) => {
+            let w = img.naturalWidth || img.width;
+            let h = img.naturalHeight || img.height;
+            if (Math.max(w, h) > maxSide) {
+              const scale = maxSide / Math.max(w, h);
+              w = Math.round(w * scale);
+              h = Math.round(h * scale);
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            return canvas.toDataURL("image/jpeg", quality);
+          };
+          let outUrl = encode(1024, 0.72);
+          if (outUrl.length > 1500000) outUrl = encode(800, 0.6);
+          const outName = (file.name || "photo").replace(/\.[^.]+$/, "") + ".jpg";
+          resolve({ name: outName, mime: "image/jpeg", size: Math.round(outUrl.length * 0.75), data_url: outUrl });
         };
-        img.onerror = () => resolve({ name: file.name, mime: file.type, size: file.size, data_url: rawUrl });
+        img.onerror = () => resolve({ name: file.name || "image.jpg", mime: file.type || "image/jpeg", size: file.size, data_url: rawUrl });
         img.src = rawUrl;
       };
       reader.onerror = () => resolve(null);
@@ -1837,14 +1848,19 @@ textarea#inputText::placeholder { color: var(--faint); }
         `;
       }).join("");
       const srcMeta = LANG_META[item.source_lang] || { name: "원문" };
+      const soloAtt = item.attachment || null;
+      const soloAttHtml = soloAtt ? renderAttachmentHtml(soloAtt) : "";
+      const isOnlyAtt = Boolean(soloAtt && item.original === `📎 ${soloAtt.name}`);
       return `
         <section class="exchange" data-msg-id="${item.id}">
           <div class="bubble-row user">
             <div class="user-bubble">
-              <div class="user-text">${escapeHtml(item.original)}</div>
+              ${!isOnlyAtt ? `<div class="user-text">${escapeHtml(item.original)}</div>` : ""}
+              ${soloAttHtml}
               <div class="bubble-meta">${escapeHtml(formatTime(item.created_at))}</div>
             </div>
           </div>
+          ${trHtml ? `
           <div class="bubble-row bot">
             <div class="bot-bubble">
               <div class="quote-box">
@@ -1853,7 +1869,7 @@ textarea#inputText::placeholder { color: var(--faint); }
               </div>
               ${trHtml}
             </div>
-          </div>
+          </div>` : ""}
         </section>
       `;
     }).join("");
@@ -1906,6 +1922,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       const myTr = shownTrs.find(t => t.lang === state.myLang);
       const otherTrs = shownTrs.filter(t => t.lang !== state.myLang);
 
+      const isOnlyAtt = Boolean(attachment && msg.original === `📎 ${attachment.name}`);
       if (isMine) {
         const previewHtml = shownTrs.map(t => {
           const m = LANG_META[t.lang] || { flag: "🌐" };
@@ -1915,7 +1932,7 @@ textarea#inputText::placeholder { color: var(--faint); }
           <section class="exchange" data-room-msg-id="${msg.id}">
             <div class="bubble-row user">
               <div class="user-bubble">
-                <div class="user-text">${escapeHtml(msg.original)}</div>
+                ${!isOnlyAtt ? `<div class="user-text">${escapeHtml(msg.original)}</div>` : ""}
                 ${attachHtml}
                 ${previewHtml ? `<div class="user-sub-tr">${previewHtml}</div>` : ""}
                 <div class="bubble-meta">${escapeHtml(msg.sender_name || state.myName)} · ${escapeHtml(formatTime(msg.created_at))}</div>
@@ -1945,10 +1962,10 @@ textarea#inputText::placeholder { color: var(--faint); }
           <div class="sender-name">${srcMeta.flag} ${escapeHtml(msg.sender_name || "상대방")} · ${escapeHtml(formatTime(msg.created_at))}</div>
           <div class="bubble-row bot">
             <div class="bot-bubble">
-              <div class="quote-box">
+              ${!isOnlyAtt ? `<div class="quote-box">
                 <div class="quote-label">원문 (${escapeHtml(srcMeta.name)})</div>
                 <div class="quote-text">${escapeHtml(msg.original)}</div>
-              </div>
+              </div>` : ""}
               ${attachHtml}
               ${trHtml}
             </div>
@@ -2179,7 +2196,7 @@ textarea#inputText::placeholder { color: var(--faint); }
           return;
         }
         if (!res.ok || !data.ok) {
-          showToast("메시지 전송에 실패했어요");
+          showToast(data.error ? `전송 실패 (${data.error})` : `메시지 전송 실패 (${res.status})`);
           inputEl.value = text;
           if (attachment) { state.pendingFile = attachment; renderPendingFile(); }
           autoGrow();
@@ -2210,7 +2227,21 @@ textarea#inputText::placeholder { color: var(--faint); }
     }
 
     if (!text && attachment) {
-      showToast("내 번역에서는 텍스트도 함께 입력하거나, 함께 대화방에서 파일을 보내 주세요");
+      const item = {
+        id: Date.now(),
+        original: `📎 ${attachment.name}`,
+        source_lang: state.myLang || "ko",
+        targets: state.targets.slice(),
+        translations: [],
+        attachment,
+        created_at: new Date().toISOString()
+      };
+      state.messages.push(item);
+      saveMessages(state.messages);
+      clearPendingFile();
+      renderSoloFeed();
+      scrollToBottom();
+      showToast("첨부했어요 (상대방 공유는 '함께 대화' 탭에서!)");
       return;
     }
     hidePreview();
@@ -2229,6 +2260,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       if (!res.ok || !data.ok) {
         showToast(data.error || "번역에 실패했어요");
         inputEl.value = text;
+        if (attachment) { state.pendingFile = attachment; renderPendingFile(); }
         autoGrow();
       } else {
         const item = {
@@ -2237,6 +2269,7 @@ textarea#inputText::placeholder { color: var(--faint); }
           source_lang: data.source_lang || "ko",
           targets: state.targets.slice(),
           translations: data.translations || [],
+          attachment: attachment || null,
           created_at: new Date().toISOString()
         };
         state.messages.push(item);
@@ -2317,13 +2350,14 @@ textarea#inputText::placeholder { color: var(--faint); }
   async function handlePickedFile(inputElPicked) {
     const file = inputElPicked && inputElPicked.files && inputElPicked.files[0];
     if (!file) return;
-    if (!file.type.startsWith("image/") && file.size > 2 * 1024 * 1024) {
+    const imgFile = isImageFile(file);
+    if (!imgFile && file.size > 2 * 1024 * 1024) {
       showToast("파일은 2MB 이하만 첨부할 수 있어요");
       inputElPicked.value = "";
       return;
     }
-    if (file.type.startsWith("image/") && file.size > 10 * 1024 * 1024) {
-      showToast("이미지는 10MB 이하만 첨부할 수 있어요");
+    if (imgFile && file.size > 15 * 1024 * 1024) {
+      showToast("이미지는 15MB 이하만 첨부할 수 있어요");
       inputElPicked.value = "";
       return;
     }
