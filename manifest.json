@@ -1,6 +1,6 @@
 {
-  "name": "빠델킬러 실시간 번역기",
-  "short_name": "빠델킬러 번역기",
+  "name": "빠델킬러 실시간 언어 번역기",
+  "short_name": "빠델킬러 언어번역기",
   "description": "한글·영어 타이핑 즉시 실시간 양방향 번역 PWA",
   "start_url": "/",
   "scope": "/",
