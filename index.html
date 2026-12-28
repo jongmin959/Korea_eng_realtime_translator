@@ -1240,13 +1240,40 @@ textarea#inputText::placeholder { color: var(--faint); }
   const STORAGE_KEY_LANG = "ko_en_tr_lang_v1";
   const STORAGE_KEY_ROOM = "ko_en_tr_room_v1";
   const STORAGE_KEY_ROOMS = "ko_en_tr_rooms_v1";
+  const STORAGE_KEY_HIDDEN_ROOMS = "ko_en_tr_hidden_rooms_v1";
+
+  function loadHiddenRooms() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_HIDDEN_ROOMS);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.filter(x => typeof x === "string") : [];
+    } catch { return []; }
+  }
+  function saveHiddenRooms(arr) {
+    try { localStorage.setItem(STORAGE_KEY_HIDDEN_ROOMS, JSON.stringify(arr.slice(-120))); } catch {}
+  }
+  function addHiddenRoom(code) {
+    const c = sanitizeRoom(code);
+    const set = new Set(loadHiddenRooms());
+    set.add(c);
+    saveHiddenRooms([...set]);
+  }
+  function removeHiddenRoom(code) {
+    const c = sanitizeRoom(code);
+    saveHiddenRooms(loadHiddenRooms().filter(x => x !== c));
+  }
+  function isRoomHidden(code) {
+    return loadHiddenRooms().includes(sanitizeRoom(code));
+  }
 
   function loadRoomList() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY_ROOMS);
       if (!raw) return [];
       const arr = JSON.parse(raw);
-      return Array.isArray(arr) ? arr : [];
+      const hidden = new Set(loadHiddenRooms());
+      return Array.isArray(arr) ? arr.filter(r => r && r.code && !hidden.has(sanitizeRoom(r.code))) : [];
     } catch {
       return [];
     }
@@ -1772,6 +1799,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       state.roomConfigured = true;
       if (!res.ok || !data.ok || !Array.isArray(data.rooms)) return;
       for (const sr of data.rooms) {
+        if (isRoomHidden(sr.room_code)) continue;
         upsertRoomMeta(sr.room_code, {
           lastMessage: sr.last_message || "",
           lastSender: sr.last_sender || "",
@@ -1789,6 +1817,7 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   function enterRoom(code, name = "") {
     const nextRoom = sanitizeRoom(code);
+    removeHiddenRoom(nextRoom);
     state.roomCode = nextRoom;
     state.roomView = "chat";
     state.roomMessages = [];
@@ -1868,13 +1897,21 @@ textarea#inputText::placeholder { color: var(--faint); }
       });
     });
     feedEl.querySelectorAll("[data-remove-room]").forEach(btn => {
-      btn.addEventListener("click", (e) => {
+      btn.addEventListener("click", async (e) => {
         e.stopPropagation();
         const code = btn.dataset.removeRoom;
+        addHiddenRoom(code);
         state.roomList = state.roomList.filter(r => r.code !== code);
         saveRoomList(state.roomList);
         renderRoomList();
-        showToast(`#${code} 방을 목록에서 뺐어요`);
+        showToast(`#${code} 방을 삭제했어요`);
+        try {
+          await fetch("/api/room", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "clear", room: code, pin: roomPins[code] || "", senderId: state.uid })
+          });
+        } catch {}
       });
     });
   }
