@@ -1,4 +1,4 @@
-const ALLOWED_LANGS = new Set(["ko", "en", "ja", "zh", "es", "de", "vi", "th"]);
+const ALLOWED_LANGS = new Set(["ko", "en", "ja", "zh", "es", "de", "vi", "th", "pt", "id"]);
 const DEFAULT_TARGET_LANGS = ["ko", "en", "ja"];
 
 function toGoogleLang(code) {
@@ -17,15 +17,21 @@ export function detectScriptLang(text) {
   const thai = (text.match(/[\u0e00-\u0e7f]/g) || []).length;
   const cjk = (text.match(/[\u4e00-\u9fff]/g) || []).length;
   const hasViChars = /[ăâđêôơưĂÂĐÊÔƠƯảãạắằẳẵặấầẩẫậẻẽẹếềểễệỉĩịỏõọốồổỗộớờởỡợủũụứừửữựỳỷỹỵ]/i.test(text);
+  const hasViExclusive = /[ăđơưạảấầẩẫậắằẳẵặẻẽẹếềểễệỉĩịọốồổỗộớờởỡợụứừửữựỳỷỹỵ]/i.test(text);
+  const hasPtChars = /[ãõ]/i.test(text);
   const hasEsChars = /[ñ¿¡áéíóúü]/i.test(text);
   const hasDeChars = /[äöüß]/i.test(text);
+  const idWords = text.match(/\b(yang|tidak|saya|anda|dengan|kabar|selamat|terima|kasih|bagaimana|maaf|adalah|sudah|belum|bisa|siapa|kapan|untuk|dari|dan|ini|itu|apa)\b/gi) || [];
   const latin = (text.match(/[A-Za-z]/g) || []).length;
 
   if (hangul > 0 && (hangul >= latin * 0.25 || latin === 0)) return "ko";
   if (thai > 0) return "th";
   if (kana > 0) return "ja";
   if (cjk > 0 && hangul === 0 && kana === 0) return "zh";
+  if (hasViExclusive) return "vi";
+  if (hasPtChars) return "pt";
   if (hasViChars) return "vi";
+  if (idWords.length >= 2 || /\b(yang|tidak)\b/i.test(text)) return "id";
   if (hasDeChars && !hasEsChars) return "de";
   if (hasEsChars && !hasDeChars) return "es";
   return "auto";

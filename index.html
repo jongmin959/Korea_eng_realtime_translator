@@ -1060,6 +1060,8 @@ textarea#inputText::placeholder { color: var(--faint); }
       <button type="button" class="mode-pill ui-pill" data-ui-lang="de">🇩🇪 DE</button>
       <button type="button" class="mode-pill ui-pill" data-ui-lang="vi">🇻🇳 VI</button>
       <button type="button" class="mode-pill ui-pill" data-ui-lang="th">🇹🇭 TH</button>
+      <button type="button" class="mode-pill ui-pill" data-ui-lang="pt">🇧🇷 PT</button>
+      <button type="button" class="mode-pill ui-pill" data-ui-lang="id">🇮🇩 ID</button>
     </div>
 
     <div class="tab-switch" role="tablist" aria-label="화면 전환">
@@ -1077,6 +1079,8 @@ textarea#inputText::placeholder { color: var(--faint); }
       <button type="button" class="mode-pill" data-lang="de">🇩🇪 Deutsch</button>
       <button type="button" class="mode-pill" data-lang="vi">🇻🇳 Tiếng Việt</button>
       <button type="button" class="mode-pill" data-lang="th">🇹🇭 ภาษาไทย</button>
+      <button type="button" class="mode-pill" data-lang="pt">🇧🇷 Português</button>
+      <button type="button" class="mode-pill" data-lang="id">🇮🇩 Bahasa Indonesia</button>
     </div>
 
     <div class="room-bar" id="roomBar">
@@ -1113,6 +1117,8 @@ textarea#inputText::placeholder { color: var(--faint); }
     <button type="button" class="voice-btn" id="micDeBtn" data-lang="de-DE" style="flex:0 0 auto;min-width:64px;">🎤 DE</button>
     <button type="button" class="voice-btn" id="micViBtn" data-lang="vi-VN" style="flex:0 0 auto;min-width:64px;">🎤 VI</button>
     <button type="button" class="voice-btn" id="micThBtn" data-lang="th-TH" style="flex:0 0 auto;min-width:64px;">🎤 TH</button>
+    <button type="button" class="voice-btn" id="micPtBtn" data-lang="pt-BR" style="flex:0 0 auto;min-width:64px;">🎤 PT</button>
+    <button type="button" class="voice-btn" id="micIdBtn" data-lang="id-ID" style="flex:0 0 auto;min-width:64px;">🎤 ID</button>
   </div>
 
   <footer class="composer">
@@ -1126,7 +1132,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       <button type="button" class="attach-btn" id="imageBtn" aria-label="사진 첨부" title="사진·이미지 첨부">🖼️</button>
       <button type="button" class="attach-btn" id="attachBtn" aria-label="파일 첨부" title="파일 첨부">📎</button>
       <div class="input-shell">
-        <textarea id="inputText" rows="1" placeholder="8개 언어로 편하게 입력해 보세요"></textarea>
+        <textarea id="inputText" rows="1" placeholder="10개 언어로 편하게 입력해 보세요"></textarea>
         <button type="button" class="clear-input" id="clearInputBtn" aria-label="입력 지우기">×</button>
       </div>
       <button type="button" class="send-btn" id="sendBtn" disabled>전송</button>
@@ -1175,6 +1181,8 @@ textarea#inputText::placeholder { color: var(--faint); }
       <option value="de">🇩🇪 Deutsch</option>
       <option value="vi">🇻🇳 Tiếng Việt</option>
       <option value="th">🇹🇭 ภาษาไทย</option>
+      <option value="pt">🇧🇷 Português</option>
+      <option value="id">🇮🇩 Bahasa Indonesia</option>
     </select>
     <div class="dialog-actions">
       <button type="button" class="dialog-btn cancel" id="roomCancelBtn">닫기</button>
@@ -1207,6 +1215,8 @@ textarea#inputText::placeholder { color: var(--faint); }
       <option value="de">🇩🇪 Deutsch</option>
       <option value="vi">🇻🇳 Tiếng Việt</option>
       <option value="th">🇹🇭 ภาษาไทย</option>
+      <option value="pt">🇧🇷 Português</option>
+      <option value="id">🇮🇩 Bahasa Indonesia</option>
     </select>
     <div class="dialog-actions">
       <button type="button" class="dialog-btn cancel" id="profLoginBtn">이메일 로그인</button>
@@ -1288,7 +1298,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     return out;
   }
 
-  const ALL_LANGS = ["ko", "en", "ja", "zh", "es", "de", "vi", "th"];
+  const ALL_LANGS = ["ko", "en", "ja", "zh", "es", "de", "vi", "th", "pt", "id"];
   const DEFAULT_TARGETS = ["ko", "en", "ja"];
 
   const LANG_META = {
@@ -1299,7 +1309,9 @@ textarea#inputText::placeholder { color: var(--faint); }
     es: { name: "Spanish", koName: "스페인어", flag: "🇪🇸", tts: "es-ES" },
     de: { name: "German", koName: "독일어", flag: "🇩🇪", tts: "de-DE" },
     vi: { name: "Vietnamese", koName: "베트남어", flag: "🇻🇳", tts: "vi-VN" },
-    th: { name: "Thai", koName: "태국어", flag: "🇹🇭", tts: "th-TH" }
+    th: { name: "Thai", koName: "태국어", flag: "🇹🇭", tts: "th-TH" },
+    pt: { name: "Portuguese", koName: "포르투갈어", flag: "🇧🇷", tts: "pt-BR" },
+    id: { name: "Indonesian", koName: "인도네시아어", flag: "🇮🇩", tts: "id-ID" }
   };
 
   function loadTargets() {
@@ -1596,6 +1608,8 @@ textarea#inputText::placeholder { color: var(--faint); }
   const micDeBtn = document.getElementById("micDeBtn");
   const micViBtn = document.getElementById("micViBtn");
   const micThBtn = document.getElementById("micThBtn");
+  const micPtBtn = document.getElementById("micPtBtn");
+  const micIdBtn = document.getElementById("micIdBtn");
   const clearAllBtn = document.getElementById("clearAllBtn");
   const confirmOverlay = document.getElementById("confirmOverlay");
   const confirmTitle = document.getElementById("confirmTitle");
@@ -1694,7 +1708,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     stopSpeaking();
     const shortLang = (langCode || "en").slice(0, 2).toLowerCase();
     const targetBcp = (LANG_META[shortLang] && LANG_META[shortLang].tts) || "en-US";
-    if (["ja", "zh", "es", "de", "vi", "th"].includes(shortLang)) {
+    if (["ja", "zh", "es", "de", "vi", "th", "pt", "id"].includes(shortLang)) {
       playServerTTS(text, shortLang);
       return;
     }
@@ -1769,7 +1783,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       }
     } else {
       stopPolling();
-      inputEl.placeholder = "8개 언어로 편하게 입력해 보세요";
+      inputEl.placeholder = "10개 언어로 편하게 입력해 보세요";
       statusText.textContent = "선택한 언어(기본 3개·최대 4개) 실시간 번역";
       renderSoloFeed();
       scrollToBottom();
@@ -2657,7 +2671,7 @@ textarea#inputText::placeholder { color: var(--faint); }
   let interimTranscript = "";
 
   function resetMicUI() {
-    [micKoBtn, micEnBtn, micJaBtn, micZhBtn, micEsBtn, micDeBtn, micViBtn, micThBtn].forEach(b => b.classList.remove("recording"));
+    [micKoBtn, micEnBtn, micJaBtn, micZhBtn, micEsBtn, micDeBtn, micViBtn, micThBtn, micPtBtn, micIdBtn].forEach(b => b.classList.remove("recording"));
     micKoBtn.textContent = "🎤 한";
     micEnBtn.textContent = "🎤 EN";
     micJaBtn.textContent = "🎤 日";
@@ -2666,6 +2680,8 @@ textarea#inputText::placeholder { color: var(--faint); }
     micDeBtn.textContent = "🎤 DE";
     micViBtn.textContent = "🎤 VI";
     micThBtn.textContent = "🎤 TH";
+    micPtBtn.textContent = "🎤 PT";
+    micIdBtn.textContent = "🎤 ID";
     activeRec = null;
     activeRecLang = null;
     statusText.textContent = state.tab === "room" ? `#${state.roomCode} 실시간 대화방` : "선택한 언어(기본 3개·최대 4개) 실시간 번역";
@@ -2729,6 +2745,14 @@ textarea#inputText::placeholder { color: var(--faint); }
       micThBtn.classList.add("recording");
       micThBtn.textContent = "● กำลังฟัง";
       statusText.textContent = "태국어로 말씀해 주세요";
+    } else if (langCode === "pt-BR") {
+      micPtBtn.classList.add("recording");
+      micPtBtn.textContent = "● Ouvindo";
+      statusText.textContent = "포르투갈어로 말씀해 주세요";
+    } else if (langCode === "id-ID") {
+      micIdBtn.classList.add("recording");
+      micIdBtn.textContent = "● Mendengarkan";
+      statusText.textContent = "인도네시아어로 말씀해 주세요";
     } else {
       micEnBtn.classList.add("recording");
       micEnBtn.textContent = "● Listening";
@@ -2799,6 +2823,8 @@ textarea#inputText::placeholder { color: var(--faint); }
   micDeBtn.addEventListener("click", () => toggleVoice("de-DE"));
   micViBtn.addEventListener("click", () => toggleVoice("vi-VN"));
   micThBtn.addEventListener("click", () => toggleVoice("th-TH"));
+  micPtBtn.addEventListener("click", () => toggleVoice("pt-BR"));
+  micIdBtn.addEventListener("click", () => toggleVoice("id-ID"));
 
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible" && state.tab === "room") {
@@ -2822,14 +2848,16 @@ textarea#inputText::placeholder { color: var(--faint); }
   let pendingUnlockRoom = null;
 
   const UI_I18N = {
-    ko: { solo: "내 번역", room: "💬 함께 대화", back: "← 목록", cfg: "설정", share: "초대 링크", clear: "비우기", send: "전송", phSolo: "8개 언어로 편하게 입력해 보세요", sub: "타이핑·음성 입력 즉시 번역", autoOn: "🔊 자동", autoOff: "🔇 꺼짐", profTitle: "회원가입 · 내 프로필", profDesc: "간단한 정보만 입력하면 바로 시작할 수 있어요. 닉네임은 언제든 바꿀 수 있어요.", name: "이름", nick: "닉네임 (언제든 변경 가능)", email: "이메일 주소", phone: "전화번호", uiLang: "앱 표시 언어", save: "저장", close: "닫기", roomTitle: "대화방 & 내 프로필", roomPin: "방 비밀번호 (선택 · 비우면 공개방)", enter: "입장", cancel: "취소", pinTitle: "🔒 비밀번호가 있는 방이에요", pinDesc: "입장하려면 비밀번호를 입력해 주세요." },
-    en: { solo: "Translate", room: "💬 Group Chat", back: "← Rooms", cfg: "Settings", share: "Invite Link", clear: "Clear", send: "Send", phSolo: "Type in any of 8 languages", sub: "Instant typing & voice translation", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Sign Up · Profile", profDesc: "Fill in basic info to start. You can change your nickname anytime.", name: "Full Name", nick: "Nickname (editable anytime)", email: "Email Address", phone: "Phone Number", uiLang: "App Language", save: "Save", close: "Close", roomTitle: "Room & Profile", roomPin: "Room Password (optional)", enter: "Enter", cancel: "Cancel", pinTitle: "🔒 Password Protected Room", pinDesc: "Enter the room password to join." },
-    ja: { solo: "翻訳", room: "💬 グループ会話", back: "← 一覧", cfg: "設定", share: "招待リンク", clear: "消去", send: "送信", phSolo: "8言語で自由に入力してください", sub: "入力・音声を即時翻訳", autoOn: "🔊 自動", autoOff: "🔇 オフ", profTitle: "会員登録・プロフィール", profDesc: "基本情報を入力してすぐ始められます。ニックネームはいつでも変更可能です。", name: "お名前", nick: "ニックネーム（いつでも変更可）", email: "メールアドレス", phone: "電話番号", uiLang: "アプリ表示言語", save: "保存", close: "閉じる", roomTitle: "ルーム＆プロフィール", roomPin: "ルームパスワード（任意）", enter: "入室", cancel: "キャンセル", pinTitle: "🔒 パスワード付きルーム", pinDesc: "入室するにはパスワードを入力してください。" },
-    zh: { solo: "翻译", room: "💬 群聊", back: "← 列表", cfg: "设置", share: "邀请链接", clear: "清空", send: "发送", phSolo: "支持8种语言输入", sub: "文字·语音即时翻译", autoOn: "🔊 自动", autoOff: "🔇 关闭", profTitle: "注册 · 个人资料", profDesc: "填写基本信息即可开始，昵称随时可修改。", name: "姓名", nick: "昵称（随时可改）", email: "电子邮箱", phone: "电话号码", uiLang: "应用显示语言", save: "保存", close: "关闭", roomTitle: "聊天室与资料", roomPin: "房间密码（可选）", enter: "进入", cancel: "取消", pinTitle: "🔒 需要密码", pinDesc: "请输入房间密码以进入。" },
-    es: { solo: "Traducir", room: "💬 Chat Grupal", back: "← Salas", cfg: "Ajustes", share: "Invitar", clear: "Borrar", send: "Enviar", phSolo: "Escribe en cualquiera de 8 idiomas", sub: "Traducción instantánea de voz y texto", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Registro · Perfil", profDesc: "Completa tus datos básicos. Puedes cambiar tu apodo cuando quieras.", name: "Nombre", nick: "Apodo (editable)", email: "Correo electrónico", phone: "Teléfono", uiLang: "Idioma de la app", save: "Guardar", close: "Cerrar", roomTitle: "Sala y Perfil", roomPin: "Contraseña de sala (opcional)", enter: "Entrar", cancel: "Cancelar", pinTitle: "🔒 Sala protegida", pinDesc: "Introduce la contraseña para entrar." },
-    de: { solo: "Übersetzen", room: "💬 Gruppenchat", back: "← Räume", cfg: "Optionen", share: "Einladen", clear: "Leeren", send: "Senden", phSolo: "In 8 Sprachen eingeben", sub: "Sofortige Text- & Sprachübersetzung", autoOn: "🔊 Auto", autoOff: "🔇 Aus", profTitle: "Registrieren · Profil", profDesc: "Basisdaten eingeben. Spitzname jederzeit änderbar.", name: "Name", nick: "Spitzname (jederzeit änderbar)", email: "E-Mail-Adresse", phone: "Telefonnummer", uiLang: "App-Sprache", save: "Speichern", close: "Schließen", roomTitle: "Raum & Profil", roomPin: "Raum-Passwort (optional)", enter: "Beitreten", cancel: "Abbrechen", pinTitle: "🔒 Passwortgeschützt", pinDesc: "Bitte Raum-Passwort eingeben." },
-    vi: { solo: "Dịch", room: "💬 Trò chuyện", back: "← Danh sách", cfg: "Cài đặt", share: "Mời", clear: "Xóa", send: "Gửi", phSolo: "Nhập bằng 8 ngôn ngữ", sub: "Dịch ngay khi nhập & nói", autoOn: "🔊 Tự động", autoOff: "🔇 Tắt", profTitle: "Đăng ký · Hồ sơ", profDesc: "Nhập thông tin cơ bản. Đổi biệt danh bất cứ lúc nào.", name: "Họ tên", nick: "Biệt danh (có thể đổi)", email: "Email", phone: "Số điện thoại", uiLang: "Ngôn ngữ ứng dụng", save: "Lưu", close: "Đóng", roomTitle: "Phòng & Hồ sơ", roomPin: "Mật khẩu phòng (tùy chọn)", enter: "Vào", cancel: "Hủy", pinTitle: "🔒 Phòng có mật khẩu", pinDesc: "Nhập mật khẩu để vào phòng." },
-    th: { solo: "แปลภาษา", room: "💬 แชทกลุ่ม", back: "← รายการ", cfg: "ตั้งค่า", share: "ลิงก์เชิญ", clear: "ล้าง", send: "ส่ง", phSolo: "พิมพ์ได้ทั้ง 8 ภาษา", sub: "แปลข้อความและเสียงทันที", autoOn: "🔊 อัตโนมัติ", autoOff: "🔇 ปิด", profTitle: "สมัครสมาชิก · โปรไฟล์", profDesc: "กรอกข้อมูลพื้นฐาน เปลี่ยนชื่อเล่นได้ตลอดเวลา", name: "ชื่อ", nick: "ชื่อเล่น (เปลี่ยนได้ตลอด)", email: "อีเมล", phone: "เบอร์โทร", uiLang: "ภาษาของแอป", save: "บันทึก", close: "ปิด", roomTitle: "ห้องแชทและโปรไฟล์", roomPin: "รหัสผ่านห้อง (ไม่บังคับ)", enter: "เข้าห้อง", cancel: "ยกเลิก", pinTitle: "🔒 ห้องนี้มีรหัสผ่าน", pinDesc: "กรุณากรอกรหัสผ่านเพื่อเข้าห้อง" }
+    ko: { solo: "내 번역", room: "💬 함께 대화", back: "← 목록", cfg: "설정", share: "초대 링크", clear: "비우기", send: "전송", phSolo: "10개 언어로 편하게 입력해 보세요", sub: "타이핑·음성 입력 즉시 번역", autoOn: "🔊 자동", autoOff: "🔇 꺼짐", profTitle: "회원가입 · 내 프로필", profDesc: "간단한 정보만 입력하면 바로 시작할 수 있어요. 닉네임은 언제든 바꿀 수 있어요.", name: "이름", nick: "닉네임 (언제든 변경 가능)", email: "이메일 주소", phone: "전화번호", uiLang: "앱 표시 언어", save: "저장", close: "닫기", roomTitle: "대화방 & 내 프로필", roomPin: "방 비밀번호 (선택 · 비우면 공개방)", enter: "입장", cancel: "취소", pinTitle: "🔒 비밀번호가 있는 방이에요", pinDesc: "입장하려면 비밀번호를 입력해 주세요." },
+    en: { solo: "Translate", room: "💬 Group Chat", back: "← Rooms", cfg: "Settings", share: "Invite Link", clear: "Clear", send: "Send", phSolo: "Type in any of 10 languages", sub: "Instant typing & voice translation", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Sign Up · Profile", profDesc: "Fill in basic info to start. You can change your nickname anytime.", name: "Full Name", nick: "Nickname (editable anytime)", email: "Email Address", phone: "Phone Number", uiLang: "App Language", save: "Save", close: "Close", roomTitle: "Room & Profile", roomPin: "Room Password (optional)", enter: "Enter", cancel: "Cancel", pinTitle: "🔒 Password Protected Room", pinDesc: "Enter the room password to join." },
+    ja: { solo: "翻訳", room: "💬 グループ会話", back: "← 一覧", cfg: "設定", share: "招待リンク", clear: "消去", send: "送信", phSolo: "10言語で自由に入力してください", sub: "入力・音声を即時翻訳", autoOn: "🔊 自動", autoOff: "🔇 オフ", profTitle: "会員登録・プロフィール", profDesc: "基本情報を入力してすぐ始められます。ニックネームはいつでも変更可能です。", name: "お名前", nick: "ニックネーム（いつでも変更可）", email: "メールアドレス", phone: "電話番号", uiLang: "アプリ表示言語", save: "保存", close: "閉じる", roomTitle: "ルーム＆プロフィール", roomPin: "ルームパスワード（任意）", enter: "入室", cancel: "キャンセル", pinTitle: "🔒 パスワード付きルーム", pinDesc: "入室するにはパスワードを入力してください。" },
+    zh: { solo: "翻译", room: "💬 群聊", back: "← 列表", cfg: "设置", share: "邀请链接", clear: "清空", send: "发送", phSolo: "支持10种语言输入", sub: "文字·语音即时翻译", autoOn: "🔊 自动", autoOff: "🔇 关闭", profTitle: "注册 · 个人资料", profDesc: "填写基本信息即可开始，昵称随时可修改。", name: "姓名", nick: "昵称（随时可改）", email: "电子邮箱", phone: "电话号码", uiLang: "应用显示语言", save: "保存", close: "关闭", roomTitle: "聊天室与资料", roomPin: "房间密码（可选）", enter: "进入", cancel: "取消", pinTitle: "🔒 需要密码", pinDesc: "请输入房间密码以进入。" },
+    es: { solo: "Traducir", room: "💬 Chat Grupal", back: "← Salas", cfg: "Ajustes", share: "Invitar", clear: "Borrar", send: "Enviar", phSolo: "Escribe en cualquiera de 10 idiomas", sub: "Traducción instantánea de voz y texto", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Registro · Perfil", profDesc: "Completa tus datos básicos. Puedes cambiar tu apodo cuando quieras.", name: "Nombre", nick: "Apodo (editable)", email: "Correo electrónico", phone: "Teléfono", uiLang: "Idioma de la app", save: "Guardar", close: "Cerrar", roomTitle: "Sala y Perfil", roomPin: "Contraseña de sala (opcional)", enter: "Entrar", cancel: "Cancelar", pinTitle: "🔒 Sala protegida", pinDesc: "Introduce la contraseña para entrar." },
+    de: { solo: "Übersetzen", room: "💬 Gruppenchat", back: "← Räume", cfg: "Optionen", share: "Einladen", clear: "Leeren", send: "Senden", phSolo: "In 10 Sprachen eingeben", sub: "Sofortige Text- & Sprachübersetzung", autoOn: "🔊 Auto", autoOff: "🔇 Aus", profTitle: "Registrieren · Profil", profDesc: "Basisdaten eingeben. Spitzname jederzeit änderbar.", name: "Name", nick: "Spitzname (jederzeit änderbar)", email: "E-Mail-Adresse", phone: "Telefonnummer", uiLang: "App-Sprache", save: "Speichern", close: "Schließen", roomTitle: "Raum & Profil", roomPin: "Raum-Passwort (optional)", enter: "Beitreten", cancel: "Abbrechen", pinTitle: "🔒 Passwortgeschützt", pinDesc: "Bitte Raum-Passwort eingeben." },
+    vi: { solo: "Dịch", room: "💬 Trò chuyện", back: "← Danh sách", cfg: "Cài đặt", share: "Mời", clear: "Xóa", send: "Gửi", phSolo: "Nhập bằng 10 ngôn ngữ", sub: "Dịch ngay khi nhập & nói", autoOn: "🔊 Tự động", autoOff: "🔇 Tắt", profTitle: "Đăng ký · Hồ sơ", profDesc: "Nhập thông tin cơ bản. Đổi biệt danh bất cứ lúc nào.", name: "Họ tên", nick: "Biệt danh (có thể đổi)", email: "Email", phone: "Số điện thoại", uiLang: "Ngôn ngữ ứng dụng", save: "Lưu", close: "Đóng", roomTitle: "Phòng & Hồ sơ", roomPin: "Mật khẩu phòng (tùy chọn)", enter: "Vào", cancel: "Hủy", pinTitle: "🔒 Phòng có mật khẩu", pinDesc: "Nhập mật khẩu để vào phòng." },
+    th: { solo: "แปลภาษา", room: "💬 แชทกลุ่ม", back: "← รายการ", cfg: "ตั้งค่า", share: "ลิงก์เชิญ", clear: "ล้าง", send: "ส่ง", phSolo: "พิมพ์ได้ทั้ง 10 ภาษา", sub: "แปลข้อความและเสียงทันที", autoOn: "🔊 อัตโนมัติ", autoOff: "🔇 ปิด", profTitle: "สมัครสมาชิก · โปรไฟล์", profDesc: "กรอกข้อมูลพื้นฐาน เปลี่ยนชื่อเล่นได้ตลอดเวลา", name: "ชื่อ", nick: "ชื่อเล่น (เปลี่ยนได้ตลอด)", email: "อีเมล", phone: "เบอร์โทร", uiLang: "ภาษาของแอป", save: "บันทึก", close: "ปิด", roomTitle: "ห้องแชทและโปรไฟล์", roomPin: "รหัสผ่านห้อง (ไม่บังคับ)", enter: "เข้าห้อง", cancel: "ยกเลิก", pinTitle: "🔒 ห้องนี้มีรหัสผ่าน", pinDesc: "กรุณากรอกรหัสผ่านเพื่อเข้าห้อง" },
+    pt: { solo: "Traduzir", room: "💬 Chat em grupo", back: "← Salas", cfg: "Ajustes", share: "Link de convite", clear: "Limpar", send: "Enviar", phSolo: "Digite em qualquer um dos 10 idiomas", sub: "Tradução instantânea por texto e voz", autoOn: "🔊 Auto", autoOff: "🔇 Desligado", profTitle: "Cadastro · Perfil", profDesc: "Preencha as informações básicas para começar. Você pode alterar o apelido quando quiser.", name: "Nome", nick: "Apelido (editável a qualquer momento)", email: "E-mail", phone: "Telefone", uiLang: "Idioma do app", save: "Salvar", close: "Fechar", roomTitle: "Sala e Perfil", roomPin: "Senha da sala (opcional)", enter: "Entrar", cancel: "Cancelar", pinTitle: "🔒 Sala com senha", pinDesc: "Digite a senha da sala para entrar." },
+    id: { solo: "Terjemahkan", room: "💬 Obrolan Grup", back: "← Daftar", cfg: "Pengaturan", share: "Tautan Undangan", clear: "Hapus", send: "Kirim", phSolo: "Ketik dalam salah satu dari 10 bahasa", sub: "Terjemahan instan ketik & suara", autoOn: "🔊 Otomatis", autoOff: "🔇 Mati", profTitle: "Daftar · Profil", profDesc: "Isi info dasar untuk mulai. Nama panggilan bisa diubah kapan saja.", name: "Nama Lengkap", nick: "Nama panggilan (bisa diubah)", email: "Alamat Email", phone: "Nomor Telepon", uiLang: "Bahasa Aplikasi", save: "Simpan", close: "Tutup", roomTitle: "Ruangan & Profil", roomPin: "Kata sandi ruangan (opsional)", enter: "Masuk", cancel: "Batal", pinTitle: "🔒 Ruangan Berkata Sandi", pinDesc: "Masukkan kata sandi ruangan untuk bergabung." }
   };
 
   const profileBtn = document.getElementById("profileBtn");

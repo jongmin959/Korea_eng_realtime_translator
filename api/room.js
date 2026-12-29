@@ -99,7 +99,7 @@ function sanitizeRoom(raw) {
 function sanitizeLang(raw) {
   const s = String(raw || "ko").trim().toLowerCase();
   const code = s.startsWith("zh") ? "zh" : s.slice(0, 2);
-  return ["ko", "en", "ja", "zh", "es", "de", "vi", "th"].includes(code) ? code : "ko";
+  return ["ko", "en", "ja", "zh", "es", "de", "vi", "th", "pt", "id"].includes(code) ? code : "ko";
 }
 
 function sanitizeAttachment(raw) {
@@ -121,14 +121,14 @@ function sanitizeAttachment(raw) {
 
 async function translateForRoom(text, senderLang) {
   const scriptLang = detectScriptLang(text);
-  const srcHint = ["ko", "en", "ja", "zh", "es", "de", "vi", "th"].includes(scriptLang)
+  const srcHint = ["ko", "en", "ja", "zh", "es", "de", "vi", "th", "pt", "id"].includes(scriptLang)
     ? scriptLang
     : (senderLang || "auto");
-  const allTargets = ["ko", "en", "ja", "zh", "es", "de", "vi", "th"];
+  const allTargets = ["ko", "en", "ja", "zh", "es", "de", "vi", "th", "pt", "id"];
 
   const { detectedFinal, results } = await translateToTargets(text, srcHint, allTargets);
   const detected = !detectedFinal || detectedFinal === "auto"
-    ? (["ko", "en", "ja", "zh", "es", "de", "vi", "th"].includes(scriptLang) ? scriptLang : (senderLang || "ko"))
+    ? (["ko", "en", "ja", "zh", "es", "de", "vi", "th", "pt", "id"].includes(scriptLang) ? scriptLang : (senderLang || "ko"))
     : detectedFinal;
   return { source_lang: detected, translations: results };
 }

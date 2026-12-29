@@ -1,4 +1,4 @@
-const ALLOWED_LANGS = new Set(["ko", "en", "ja", "zh", "es", "de", "vi", "th"]);
+const ALLOWED_LANGS = new Set(["ko", "en", "ja", "zh", "es", "de", "vi", "th", "pt", "id"]);
 
 function toGoogleLang(code) {
   return code === "zh" ? "zh-CN" : code;
