@@ -1,4 +1,4 @@
-const ALLOWED_LANGS = new Set(["ko", "en", "ja", "zh", "es", "de", "vi", "th", "pt", "id"]);
+const ALLOWED_LANGS = new Set(["ko", "en", "ja", "zh", "es", "de", "vi", "th", "pt", "id", "sv", "it"]);
 const DEFAULT_TARGET_LANGS = ["ko", "en", "ja"];
 
 function toGoogleLang(code) {
@@ -19,6 +19,10 @@ export function detectScriptLang(text) {
   const hasViChars = /[ăâđêôơưĂÂĐÊÔƠƯảãạắằẳẵặấầẩẫậẻẽẹếềểễệỉĩịỏõọốồổỗộớờởỡợủũụứừửữựỳỷỹỵ]/i.test(text);
   const hasViExclusive = /[ăđơưạảấầẩẫậắằẳẵặẻẽẹếềểễệỉĩịọốồổỗộớờởỡợụứừửữựỳỷỹỵ]/i.test(text);
   const hasPtChars = /[ãõ]/i.test(text);
+  const hasSvChars = /[åÅ]/.test(text);
+  const svWords = text.match(/\b(och|jag|inte|är|det|som|hej|tack|vad|hur|kan|du|en|ett|för|med|till|från|var|där|här|bra|nej|mycket|också|bara|ska|vill|skulle|kunde)\b/gi) || [];
+  const hasItChars = /[àèìòùÀÈÌÒÙ]/.test(text);
+  const itWords = text.match(/\b(ciao|grazie|buongiorno|buonasera|buonanotte|arrivederci|prego|scusa|scusi|stai|sono|che|non|il|gli|della|dello|degli|questo|questa|dove|molto|bene|anche|più|perché|puoi|vorrei|siamo|hanno|essere|fare|oggi|domani|adesso)\b/gi) || [];
   const hasEsChars = /[ñ¿¡áéíóúü]/i.test(text);
   const hasDeChars = /[äöüß]/i.test(text);
   const idWords = text.match(/\b(yang|tidak|saya|anda|dengan|kabar|selamat|terima|kasih|bagaimana|maaf|adalah|sudah|belum|bisa|siapa|kapan|untuk|dari|dan|ini|itu|apa)\b/gi) || [];
@@ -32,6 +36,8 @@ export function detectScriptLang(text) {
   if (hasPtChars) return "pt";
   if (hasViChars) return "vi";
   if (idWords.length >= 2 || /\b(yang|tidak)\b/i.test(text)) return "id";
+  if (hasSvChars || svWords.length >= 2) return "sv";
+  if (hasItChars || itWords.length >= 2) return "it";
   if (hasDeChars && !hasEsChars) return "de";
   if (hasEsChars && !hasDeChars) return "es";
   return "auto";
