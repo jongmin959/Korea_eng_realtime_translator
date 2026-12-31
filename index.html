@@ -322,6 +322,40 @@ html, body {
   cursor: pointer;
 }
 .room-new-btn:active { transform: scale(0.97); }
+.room-join-row {
+  display: flex;
+  gap: 6px;
+  padding: 0 2px 6px;
+}
+.room-join-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13px;
+  padding: 0 12px;
+  outline: none;
+}
+.room-join-input::placeholder { color: var(--faint); }
+.room-join-btn {
+  appearance: none;
+  border: 0;
+  background: var(--fill);
+  color: var(--text);
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.room-join-btn:active { transform: scale(0.97); }
 .room-card {
   display: flex;
   align-items: center;
@@ -1263,6 +1297,8 @@ textarea#inputText::placeholder { color: var(--faint); }
   const STORAGE_KEY_ROOM = "ko_en_tr_room_v1";
   const STORAGE_KEY_ROOMS = "ko_en_tr_rooms_v1";
   const STORAGE_KEY_HIDDEN_ROOMS = "ko_en_tr_hidden_rooms_v1";
+  const STORAGE_KEY_KNOWN_ROOMS = "ko_en_tr_known_rooms_v1";
+  const STORAGE_KEY_PINS_EARLY = "ko_en_tr_pins_v1";
 
   function loadHiddenRooms() {
     try {
@@ -1288,6 +1324,61 @@ textarea#inputText::placeholder { color: var(--faint); }
   function isRoomHidden(code) {
     return loadHiddenRooms().includes(sanitizeRoom(code));
   }
+
+  // Rooms this device created / joined (invite link, room code, or earlier local history).
+  // Only these room codes are ever asked for when loading the room list.
+  function loadKnownRooms() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_KNOWN_ROOMS);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      return Array.isArray(arr) ? arr.filter(x => typeof x === "string" && x) : [];
+    } catch { return []; }
+  }
+  function saveKnownRooms(arr) {
+    try { localStorage.setItem(STORAGE_KEY_KNOWN_ROOMS, JSON.stringify(arr.slice(-60))); } catch {}
+  }
+  function addKnownRoom(code) {
+    const c = sanitizeRoom(code);
+    if (!c || c === "MAIN" || c.startsWith("__")) return;
+    const list = loadKnownRooms();
+    if (list.includes(c)) return;
+    list.push(c);
+    saveKnownRooms(list);
+  }
+  function removeKnownRoom(code) {
+    const c = sanitizeRoom(code);
+    saveKnownRooms(loadKnownRooms().filter(x => x !== c));
+  }
+  // One-time carry-over: rooms already on this device (room list, last room, pinned rooms)
+  // become known rooms, so existing rooms like #R3C7NW / #R8X3ZG keep showing up.
+  function migrateKnownRooms() {
+    const merged = new Set(loadKnownRooms());
+    try {
+      const rawList = localStorage.getItem(STORAGE_KEY_ROOMS);
+      if (rawList) {
+        const arr = JSON.parse(rawList);
+        if (Array.isArray(arr)) arr.forEach(r => { if (r && r.code) merged.add(sanitizeRoom(r.code)); });
+      }
+    } catch {}
+    try {
+      const last = localStorage.getItem(STORAGE_KEY_ROOM);
+      if (last) merged.add(sanitizeRoom(last));
+    } catch {}
+    try {
+      const pinsRaw = localStorage.getItem(STORAGE_KEY_PINS_EARLY);
+      if (pinsRaw) {
+        const pinsObj = JSON.parse(pinsRaw);
+        if (pinsObj && typeof pinsObj === "object") Object.keys(pinsObj).forEach(k => merged.add(sanitizeRoom(k)));
+      }
+    } catch {}
+    const hidden = new Set(loadHiddenRooms());
+    const cleaned = [...merged].filter(c => c && c !== "MAIN" && !c.startsWith("__") && !hidden.has(c));
+    const before = loadKnownRooms();
+    if (cleaned.length !== before.length || cleaned.some((c, i) => c !== before[i])) saveKnownRooms(cleaned);
+    return cleaned;
+  }
+  migrateKnownRooms();
 
   function loadRoomList() {
     try {
@@ -1452,6 +1543,7 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   function upsertRoomMeta(code, patch = {}) {
     const c = sanitizeRoom(code);
+    addKnownRoom(c);
     const idx = state.roomList.findIndex(r => r.code === c);
     const existing = idx >= 0 ? state.roomList[idx] : { code: c, name: "", lastMessage: "", lastSender: "", lastAt: "", count: 0 };
     const updated = {
@@ -1817,9 +1909,22 @@ textarea#inputText::placeholder { color: var(--faint); }
       : `${d.getMonth() + 1}/${d.getDate()}`;
   }
 
+  function buildRoomListUrl() {
+    const params = new URLSearchParams();
+    params.set("list", "1");
+    const known = loadKnownRooms().slice(0, 24);
+    if (known.length) params.set("rooms", known.join(","));
+    if (state.uid) params.set("uid", state.uid);
+    for (const code of known) {
+      const pin = roomPins[code];
+      if (pin) params.set(`p_${code}`, pin);
+    }
+    return `/api/room?${params.toString()}`;
+  }
+
   async function fetchRoomListFromServer() {
     try {
-      const res = await fetch("/api/room?list=1");
+      const res = await fetch(buildRoomListUrl());
       const data = await res.json();
       if (data.configured === false) {
         state.roomConfigured = false;
@@ -1870,18 +1975,25 @@ textarea#inputText::placeholder { color: var(--faint); }
     });
   }
 
+  let joinDraft = "";
+
   function renderRoomList() {
+    const t = UI_I18N[currentUiLang] || UI_I18N.ko;
     const headHtml = `
       <div class="room-list-head">
         <span class="room-list-title">💬 대화방 히스토리 (${state.roomList.length})</span>
         <button type="button" class="room-new-btn" id="newRoomBtn">+ 새 대화방</button>
+      </div>
+      <div class="room-join-row">
+        <input type="text" id="joinRoomInput" class="room-join-input" maxlength="24" placeholder="${escapeHtml(t.joinPh)}" value="${escapeHtml(joinDraft)}" autocomplete="off" autocapitalize="characters">
+        <button type="button" class="room-join-btn" id="joinRoomBtn">${escapeHtml(t.joinBtn)}</button>
       </div>
     `;
     if (!state.roomList.length) {
       feedEl.innerHTML = headHtml + `
         <div class="empty-state">
           <p class="empty-title">아직 열린 대화방이 없어요</p>
-          <p class="empty-desc"><b>+ 새 대화방</b>을 눌러 방을 만들고 초대 링크를 보내면<br>카톡처럼 사람마다 따로 히스토리가 남아요.</p>
+          <p class="empty-desc"><b>+ 새 대화방</b>을 눌러 방을 만들고 초대 링크를 보내거나,<br>받은 방 코드를 위에 입력하면 카톡처럼 내 대화방이 여기에 남아요.</p>
         </div>
       `;
     } else {
@@ -1920,6 +2032,22 @@ textarea#inputText::placeholder { color: var(--faint); }
         roomOverlay.classList.add("show");
       });
     }
+    const joinInput = document.getElementById("joinRoomInput");
+    const joinBtn = document.getElementById("joinRoomBtn");
+    const doJoin = () => {
+      const raw = joinInput ? (joinInput.value || "").trim() : "";
+      if (!raw) { showToast(t.joinEmpty); return; }
+      joinDraft = "";
+      if (joinInput) joinInput.value = "";
+      enterRoom(sanitizeRoom(raw));
+    };
+    if (joinInput) {
+      joinInput.addEventListener("input", () => { joinDraft = joinInput.value; });
+      joinInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); doJoin(); }
+      });
+    }
+    if (joinBtn) joinBtn.addEventListener("click", doJoin);
     feedEl.querySelectorAll("[data-open-room]").forEach(card => {
       card.addEventListener("click", (e) => {
         if (e.target.closest("[data-remove-room]")) return;
@@ -1931,6 +2059,7 @@ textarea#inputText::placeholder { color: var(--faint); }
         e.stopPropagation();
         const code = btn.dataset.removeRoom;
         addHiddenRoom(code);
+        removeKnownRoom(code);
         state.roomList = state.roomList.filter(r => r.code !== code);
         saveRoomList(state.roomList);
         renderRoomList();
@@ -2876,18 +3005,18 @@ textarea#inputText::placeholder { color: var(--faint); }
   let pendingUnlockRoom = null;
 
   const UI_I18N = {
-    ko: { appTitle: "빠델킬러 실시간 언어 번역기", solo: "내 번역", room: "💬 함께 대화", back: "← 목록", cfg: "설정", share: "초대 링크", clear: "비우기", send: "전송", phSolo: "12개 언어로 편하게 입력해 보세요", sub: "타이핑·음성 입력 즉시 번역", autoOn: "🔊 자동", autoOff: "🔇 꺼짐", profTitle: "회원가입 · 내 프로필", profDesc: "간단한 정보만 입력하면 바로 시작할 수 있어요. 닉네임은 언제든 바꿀 수 있어요.", name: "이름", nick: "닉네임 (언제든 변경 가능)", email: "이메일 주소", phone: "전화번호", uiLang: "앱 표시 언어", save: "저장", close: "닫기", roomTitle: "대화방 & 내 프로필", roomPin: "방 비밀번호 (선택 · 비우면 공개방)", enter: "입장", cancel: "취소", pinTitle: "🔒 비밀번호가 있는 방이에요", pinDesc: "입장하려면 비밀번호를 입력해 주세요." },
-    en: { appTitle: "Padel Killer Realtime Translator", solo: "Translate", room: "💬 Group Chat", back: "← Rooms", cfg: "Settings", share: "Invite Link", clear: "Clear", send: "Send", phSolo: "Type in any of 12 languages", sub: "Instant typing & voice translation", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Sign Up · Profile", profDesc: "Fill in basic info to start. You can change your nickname anytime.", name: "Full Name", nick: "Nickname (editable anytime)", email: "Email Address", phone: "Phone Number", uiLang: "App Language", save: "Save", close: "Close", roomTitle: "Room & Profile", roomPin: "Room Password (optional)", enter: "Enter", cancel: "Cancel", pinTitle: "🔒 Password Protected Room", pinDesc: "Enter the room password to join." },
-    ja: { appTitle: "パデルキラー リアルタイム言語翻訳機", solo: "翻訳", room: "💬 グループ会話", back: "← 一覧", cfg: "設定", share: "招待リンク", clear: "消去", send: "送信", phSolo: "12言語で自由に入力してください", sub: "入力・音声を即時翻訳", autoOn: "🔊 自動", autoOff: "🔇 オフ", profTitle: "会員登録・プロフィール", profDesc: "基本情報を入力してすぐ始められます。ニックネームはいつでも変更可能です。", name: "お名前", nick: "ニックネーム（いつでも変更可）", email: "メールアドレス", phone: "電話番号", uiLang: "アプリ表示言語", save: "保存", close: "閉じる", roomTitle: "ルーム＆プロフィール", roomPin: "ルームパスワード（任意）", enter: "入室", cancel: "キャンセル", pinTitle: "🔒 パスワード付きルーム", pinDesc: "入室するにはパスワードを入力してください。" },
-    zh: { appTitle: "Padel Killer 实时语言翻译器", solo: "翻译", room: "💬 群聊", back: "← 列表", cfg: "设置", share: "邀请链接", clear: "清空", send: "发送", phSolo: "支持12种语言输入", sub: "文字·语音即时翻译", autoOn: "🔊 自动", autoOff: "🔇 关闭", profTitle: "注册 · 个人资料", profDesc: "填写基本信息即可开始，昵称随时可修改。", name: "姓名", nick: "昵称（随时可改）", email: "电子邮箱", phone: "电话号码", uiLang: "应用显示语言", save: "保存", close: "关闭", roomTitle: "聊天室与资料", roomPin: "房间密码（可选）", enter: "进入", cancel: "取消", pinTitle: "🔒 需要密码", pinDesc: "请输入房间密码以进入。" },
-    es: { appTitle: "Traductor en Tiempo Real Padel Killer", solo: "Traducir", room: "💬 Chat Grupal", back: "← Salas", cfg: "Ajustes", share: "Invitar", clear: "Borrar", send: "Enviar", phSolo: "Escribe en cualquiera de 12 idiomas", sub: "Traducción instantánea de voz y texto", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Registro · Perfil", profDesc: "Completa tus datos básicos. Puedes cambiar tu apodo cuando quieras.", name: "Nombre", nick: "Apodo (editable)", email: "Correo electrónico", phone: "Teléfono", uiLang: "Idioma de la app", save: "Guardar", close: "Cerrar", roomTitle: "Sala y Perfil", roomPin: "Contraseña de sala (opcional)", enter: "Entrar", cancel: "Cancelar", pinTitle: "🔒 Sala protegida", pinDesc: "Introduce la contraseña para entrar." },
-    de: { appTitle: "Padel Killer Echtzeit-Übersetzer", solo: "Übersetzen", room: "💬 Gruppenchat", back: "← Räume", cfg: "Optionen", share: "Einladen", clear: "Leeren", send: "Senden", phSolo: "In 12 Sprachen eingeben", sub: "Sofortige Text- & Sprachübersetzung", autoOn: "🔊 Auto", autoOff: "🔇 Aus", profTitle: "Registrieren · Profil", profDesc: "Basisdaten eingeben. Spitzname jederzeit änderbar.", name: "Name", nick: "Spitzname (jederzeit änderbar)", email: "E-Mail-Adresse", phone: "Telefonnummer", uiLang: "App-Sprache", save: "Speichern", close: "Schließen", roomTitle: "Raum & Profil", roomPin: "Raum-Passwort (optional)", enter: "Beitreten", cancel: "Abbrechen", pinTitle: "🔒 Passwortgeschützt", pinDesc: "Bitte Raum-Passwort eingeben." },
-    vi: { appTitle: "Trình dịch thời gian thực Padel Killer", solo: "Dịch", room: "💬 Trò chuyện", back: "← Danh sách", cfg: "Cài đặt", share: "Mời", clear: "Xóa", send: "Gửi", phSolo: "Nhập bằng 12 ngôn ngữ", sub: "Dịch ngay khi nhập & nói", autoOn: "🔊 Tự động", autoOff: "🔇 Tắt", profTitle: "Đăng ký · Hồ sơ", profDesc: "Nhập thông tin cơ bản. Đổi biệt danh bất cứ lúc nào.", name: "Họ tên", nick: "Biệt danh (có thể đổi)", email: "Email", phone: "Số điện thoại", uiLang: "Ngôn ngữ ứng dụng", save: "Lưu", close: "Đóng", roomTitle: "Phòng & Hồ sơ", roomPin: "Mật khẩu phòng (tùy chọn)", enter: "Vào", cancel: "Hủy", pinTitle: "🔒 Phòng có mật khẩu", pinDesc: "Nhập mật khẩu để vào phòng." },
-    th: { appTitle: "Padel Killer นักแปลภาษาแบบเรียลไทม์", solo: "แปลภาษา", room: "💬 แชทกลุ่ม", back: "← รายการ", cfg: "ตั้งค่า", share: "ลิงก์เชิญ", clear: "ล้าง", send: "ส่ง", phSolo: "พิมพ์ได้ทั้ง 12 ภาษา", sub: "แปลข้อความและเสียงทันที", autoOn: "🔊 อัตโนมัติ", autoOff: "🔇 ปิด", profTitle: "สมัครสมาชิก · โปรไฟล์", profDesc: "กรอกข้อมูลพื้นฐาน เปลี่ยนชื่อเล่นได้ตลอดเวลา", name: "ชื่อ", nick: "ชื่อเล่น (เปลี่ยนได้ตลอด)", email: "อีเมล", phone: "เบอร์โทร", uiLang: "ภาษาของแอป", save: "บันทึก", close: "ปิด", roomTitle: "ห้องแชทและโปรไฟล์", roomPin: "รหัสผ่านห้อง (ไม่บังคับ)", enter: "เข้าห้อง", cancel: "ยกเลิก", pinTitle: "🔒 ห้องนี้มีรหัสผ่าน", pinDesc: "กรุณากรอกรหัสผ่านเพื่อเข้าห้อง" },
-    pt: { appTitle: "Tradutor em Tempo Real Padel Killer", solo: "Traduzir", room: "💬 Chat em grupo", back: "← Salas", cfg: "Ajustes", share: "Link de convite", clear: "Limpar", send: "Enviar", phSolo: "Digite em qualquer um dos 12 idiomas", sub: "Tradução instantânea por texto e voz", autoOn: "🔊 Auto", autoOff: "🔇 Desligado", profTitle: "Cadastro · Perfil", profDesc: "Preencha as informações básicas para começar. Você pode alterar o apelido quando quiser.", name: "Nome", nick: "Apelido (editável a qualquer momento)", email: "E-mail", phone: "Telefone", uiLang: "Idioma do app", save: "Salvar", close: "Fechar", roomTitle: "Sala e Perfil", roomPin: "Senha da sala (opcional)", enter: "Entrar", cancel: "Cancelar", pinTitle: "🔒 Sala com senha", pinDesc: "Digite a senha da sala para entrar." },
-    id: { appTitle: "Penerjemah Real-Time Padel Killer", solo: "Terjemahkan", room: "💬 Obrolan Grup", back: "← Daftar", cfg: "Pengaturan", share: "Tautan Undangan", clear: "Hapus", send: "Kirim", phSolo: "Ketik dalam salah satu dari 12 bahasa", sub: "Terjemahan instan ketik & suara", autoOn: "🔊 Otomatis", autoOff: "🔇 Mati", profTitle: "Daftar · Profil", profDesc: "Isi info dasar untuk mulai. Nama panggilan bisa diubah kapan saja.", name: "Nama Lengkap", nick: "Nama panggilan (bisa diubah)", email: "Alamat Email", phone: "Nomor Telepon", uiLang: "Bahasa Aplikasi", save: "Simpan", close: "Tutup", roomTitle: "Ruangan & Profil", roomPin: "Kata sandi ruangan (opsional)", enter: "Masuk", cancel: "Batal", pinTitle: "🔒 Ruangan Berkata Sandi", pinDesc: "Masukkan kata sandi ruangan untuk bergabung." },
-    sv: { appTitle: "Padel Killer Realtidsöversättare", solo: "Översätt", room: "💬 Gruppchatt", back: "← Rum", cfg: "Inställningar", share: "Inbjudningslänk", clear: "Rensa", send: "Skicka", phSolo: "Skriv på något av de 12 språken", sub: "Direktöversättning av text och röst", autoOn: "🔊 Auto", autoOff: "🔇 Av", profTitle: "Registrera dig · Profil", profDesc: "Fyll i grunduppgifter för att börja. Du kan ändra ditt smeknamn när som helst.", name: "Namn", nick: "Smeknamn (kan ändras när som helst)", email: "E-postadress", phone: "Telefonnummer", uiLang: "Appens språk", save: "Spara", close: "Stäng", roomTitle: "Rum och profil", roomPin: "Rumslösenord (valfritt)", enter: "Gå in", cancel: "Avbryt", pinTitle: "🔒 Lösenordsskyddat rum", pinDesc: "Ange rumslösenordet för att gå in." },
-    it: { appTitle: "Traduttore in Tempo Reale Padel Killer", solo: "Traduci", room: "💬 Chat di gruppo", back: "← Stanze", cfg: "Impostazioni", share: "Link d'invito", clear: "Svuota", send: "Invia", phSolo: "Scrivi in una delle 12 lingue", sub: "Traduzione istantanea di testo e voce", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Registrati · Profilo", profDesc: "Inserisci le informazioni di base per iniziare. Puoi cambiare il nickname in qualsiasi momento.", name: "Nome", nick: "Nickname (modificabile in qualsiasi momento)", email: "Indirizzo email", phone: "Numero di telefono", uiLang: "Lingua dell'app", save: "Salva", close: "Chiudi", roomTitle: "Stanza e profilo", roomPin: "Password della stanza (facoltativa)", enter: "Entra", cancel: "Annulla", pinTitle: "🔒 Stanza con password", pinDesc: "Inserisci la password della stanza per entrare." }
+    ko: { appTitle: "빠델킬러 실시간 언어 번역기", solo: "내 번역", room: "💬 함께 대화", back: "← 목록", cfg: "설정", share: "초대 링크", clear: "비우기", send: "전송", phSolo: "12개 언어로 편하게 입력해 보세요", sub: "타이핑·음성 입력 즉시 번역", autoOn: "🔊 자동", autoOff: "🔇 꺼짐", profTitle: "회원가입 · 내 프로필", profDesc: "간단한 정보만 입력하면 바로 시작할 수 있어요. 닉네임은 언제든 바꿀 수 있어요.", name: "이름", nick: "닉네임 (언제든 변경 가능)", email: "이메일 주소", phone: "전화번호", uiLang: "앱 표시 언어", save: "저장", close: "닫기", roomTitle: "대화방 & 내 프로필", roomPin: "방 비밀번호 (선택 · 비우면 공개방)", enter: "입장", cancel: "취소", pinTitle: "🔒 비밀번호가 있는 방이에요", pinDesc: "입장하려면 비밀번호를 입력해 주세요.", joinPh: "방 코드로 입장 (예: R3C7NW)", joinBtn: "입장", joinEmpty: "방 코드를 입력해 주세요" },
+    en: { appTitle: "Padel Killer Realtime Translator", solo: "Translate", room: "💬 Group Chat", back: "← Rooms", cfg: "Settings", share: "Invite Link", clear: "Clear", send: "Send", phSolo: "Type in any of 12 languages", sub: "Instant typing & voice translation", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Sign Up · Profile", profDesc: "Fill in basic info to start. You can change your nickname anytime.", name: "Full Name", nick: "Nickname (editable anytime)", email: "Email Address", phone: "Phone Number", uiLang: "App Language", save: "Save", close: "Close", roomTitle: "Room & Profile", roomPin: "Room Password (optional)", enter: "Enter", cancel: "Cancel", pinTitle: "🔒 Password Protected Room", pinDesc: "Enter the room password to join.", joinPh: "Enter room code (e.g. R3C7NW)", joinBtn: "Join", joinEmpty: "Please enter a room code" },
+    ja: { appTitle: "パデルキラー リアルタイム言語翻訳機", solo: "翻訳", room: "💬 グループ会話", back: "← 一覧", cfg: "設定", share: "招待リンク", clear: "消去", send: "送信", phSolo: "12言語で自由に入力してください", sub: "入力・音声を即時翻訳", autoOn: "🔊 自動", autoOff: "🔇 オフ", profTitle: "会員登録・プロフィール", profDesc: "基本情報を入力してすぐ始められます。ニックネームはいつでも変更可能です。", name: "お名前", nick: "ニックネーム（いつでも変更可）", email: "メールアドレス", phone: "電話番号", uiLang: "アプリ表示言語", save: "保存", close: "閉じる", roomTitle: "ルーム＆プロフィール", roomPin: "ルームパスワード（任意）", enter: "入室", cancel: "キャンセル", pinTitle: "🔒 パスワード付きルーム", pinDesc: "入室するにはパスワードを入力してください。", joinPh: "ルームコードで入室 (例: R3C7NW)", joinBtn: "入室", joinEmpty: "ルームコードを入力してください" },
+    zh: { appTitle: "Padel Killer 实时语言翻译器", solo: "翻译", room: "💬 群聊", back: "← 列表", cfg: "设置", share: "邀请链接", clear: "清空", send: "发送", phSolo: "支持12种语言输入", sub: "文字·语音即时翻译", autoOn: "🔊 自动", autoOff: "🔇 关闭", profTitle: "注册 · 个人资料", profDesc: "填写基本信息即可开始，昵称随时可修改。", name: "姓名", nick: "昵称（随时可改）", email: "电子邮箱", phone: "电话号码", uiLang: "应用显示语言", save: "保存", close: "关闭", roomTitle: "聊天室与资料", roomPin: "房间密码（可选）", enter: "进入", cancel: "取消", pinTitle: "🔒 需要密码", pinDesc: "请输入房间密码以进入。", joinPh: "输入房间代码 (例: R3C7NW)", joinBtn: "进入", joinEmpty: "请输入房间代码" },
+    es: { appTitle: "Traductor en Tiempo Real Padel Killer", solo: "Traducir", room: "💬 Chat Grupal", back: "← Salas", cfg: "Ajustes", share: "Invitar", clear: "Borrar", send: "Enviar", phSolo: "Escribe en cualquiera de 12 idiomas", sub: "Traducción instantánea de voz y texto", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Registro · Perfil", profDesc: "Completa tus datos básicos. Puedes cambiar tu apodo cuando quieras.", name: "Nombre", nick: "Apodo (editable)", email: "Correo electrónico", phone: "Teléfono", uiLang: "Idioma de la app", save: "Guardar", close: "Cerrar", roomTitle: "Sala y Perfil", roomPin: "Contraseña de sala (opcional)", enter: "Entrar", cancel: "Cancelar", pinTitle: "🔒 Sala protegida", pinDesc: "Introduce la contraseña para entrar.", joinPh: "Código de sala (ej. R3C7NW)", joinBtn: "Entrar", joinEmpty: "Introduce un código de sala" },
+    de: { appTitle: "Padel Killer Echtzeit-Übersetzer", solo: "Übersetzen", room: "💬 Gruppenchat", back: "← Räume", cfg: "Optionen", share: "Einladen", clear: "Leeren", send: "Senden", phSolo: "In 12 Sprachen eingeben", sub: "Sofortige Text- & Sprachübersetzung", autoOn: "🔊 Auto", autoOff: "🔇 Aus", profTitle: "Registrieren · Profil", profDesc: "Basisdaten eingeben. Spitzname jederzeit änderbar.", name: "Name", nick: "Spitzname (jederzeit änderbar)", email: "E-Mail-Adresse", phone: "Telefonnummer", uiLang: "App-Sprache", save: "Speichern", close: "Schließen", roomTitle: "Raum & Profil", roomPin: "Raum-Passwort (optional)", enter: "Beitreten", cancel: "Abbrechen", pinTitle: "🔒 Passwortgeschützt", pinDesc: "Bitte Raum-Passwort eingeben.", joinPh: "Raumcode eingeben (z. B. R3C7NW)", joinBtn: "Beitreten", joinEmpty: "Bitte Raumcode eingeben" },
+    vi: { appTitle: "Trình dịch thời gian thực Padel Killer", solo: "Dịch", room: "💬 Trò chuyện", back: "← Danh sách", cfg: "Cài đặt", share: "Mời", clear: "Xóa", send: "Gửi", phSolo: "Nhập bằng 12 ngôn ngữ", sub: "Dịch ngay khi nhập & nói", autoOn: "🔊 Tự động", autoOff: "🔇 Tắt", profTitle: "Đăng ký · Hồ sơ", profDesc: "Nhập thông tin cơ bản. Đổi biệt danh bất cứ lúc nào.", name: "Họ tên", nick: "Biệt danh (có thể đổi)", email: "Email", phone: "Số điện thoại", uiLang: "Ngôn ngữ ứng dụng", save: "Lưu", close: "Đóng", roomTitle: "Phòng & Hồ sơ", roomPin: "Mật khẩu phòng (tùy chọn)", enter: "Vào", cancel: "Hủy", pinTitle: "🔒 Phòng có mật khẩu", pinDesc: "Nhập mật khẩu để vào phòng.", joinPh: "Nhập mã phòng (vd: R3C7NW)", joinBtn: "Vào", joinEmpty: "Vui lòng nhập mã phòng" },
+    th: { appTitle: "Padel Killer นักแปลภาษาแบบเรียลไทม์", solo: "แปลภาษา", room: "💬 แชทกลุ่ม", back: "← รายการ", cfg: "ตั้งค่า", share: "ลิงก์เชิญ", clear: "ล้าง", send: "ส่ง", phSolo: "พิมพ์ได้ทั้ง 12 ภาษา", sub: "แปลข้อความและเสียงทันที", autoOn: "🔊 อัตโนมัติ", autoOff: "🔇 ปิด", profTitle: "สมัครสมาชิก · โปรไฟล์", profDesc: "กรอกข้อมูลพื้นฐาน เปลี่ยนชื่อเล่นได้ตลอดเวลา", name: "ชื่อ", nick: "ชื่อเล่น (เปลี่ยนได้ตลอด)", email: "อีเมล", phone: "เบอร์โทร", uiLang: "ภาษาของแอป", save: "บันทึก", close: "ปิด", roomTitle: "ห้องแชทและโปรไฟล์", roomPin: "รหัสผ่านห้อง (ไม่บังคับ)", enter: "เข้าห้อง", cancel: "ยกเลิก", pinTitle: "🔒 ห้องนี้มีรหัสผ่าน", pinDesc: "กรุณากรอกรหัสผ่านเพื่อเข้าห้อง", joinPh: "ใส่รหัสห้อง (เช่น R3C7NW)", joinBtn: "เข้าห้อง", joinEmpty: "กรุณาใส่รหัสห้อง" },
+    pt: { appTitle: "Tradutor em Tempo Real Padel Killer", solo: "Traduzir", room: "💬 Chat em grupo", back: "← Salas", cfg: "Ajustes", share: "Link de convite", clear: "Limpar", send: "Enviar", phSolo: "Digite em qualquer um dos 12 idiomas", sub: "Tradução instantânea por texto e voz", autoOn: "🔊 Auto", autoOff: "🔇 Desligado", profTitle: "Cadastro · Perfil", profDesc: "Preencha as informações básicas para começar. Você pode alterar o apelido quando quiser.", name: "Nome", nick: "Apelido (editável a qualquer momento)", email: "E-mail", phone: "Telefone", uiLang: "Idioma do app", save: "Salvar", close: "Fechar", roomTitle: "Sala e Perfil", roomPin: "Senha da sala (opcional)", enter: "Entrar", cancel: "Cancelar", pinTitle: "🔒 Sala com senha", pinDesc: "Digite a senha da sala para entrar.", joinPh: "Código da sala (ex.: R3C7NW)", joinBtn: "Entrar", joinEmpty: "Digite o código da sala" },
+    id: { appTitle: "Penerjemah Real-Time Padel Killer", solo: "Terjemahkan", room: "💬 Obrolan Grup", back: "← Daftar", cfg: "Pengaturan", share: "Tautan Undangan", clear: "Hapus", send: "Kirim", phSolo: "Ketik dalam salah satu dari 12 bahasa", sub: "Terjemahan instan ketik & suara", autoOn: "🔊 Otomatis", autoOff: "🔇 Mati", profTitle: "Daftar · Profil", profDesc: "Isi info dasar untuk mulai. Nama panggilan bisa diubah kapan saja.", name: "Nama Lengkap", nick: "Nama panggilan (bisa diubah)", email: "Alamat Email", phone: "Nomor Telepon", uiLang: "Bahasa Aplikasi", save: "Simpan", close: "Tutup", roomTitle: "Ruangan & Profil", roomPin: "Kata sandi ruangan (opsional)", enter: "Masuk", cancel: "Batal", pinTitle: "🔒 Ruangan Berkata Sandi", pinDesc: "Masukkan kata sandi ruangan untuk bergabung.", joinPh: "Kode ruangan (mis. R3C7NW)", joinBtn: "Masuk", joinEmpty: "Masukkan kode ruangan" },
+    sv: { appTitle: "Padel Killer Realtidsöversättare", solo: "Översätt", room: "💬 Gruppchatt", back: "← Rum", cfg: "Inställningar", share: "Inbjudningslänk", clear: "Rensa", send: "Skicka", phSolo: "Skriv på något av de 12 språken", sub: "Direktöversättning av text och röst", autoOn: "🔊 Auto", autoOff: "🔇 Av", profTitle: "Registrera dig · Profil", profDesc: "Fyll i grunduppgifter för att börja. Du kan ändra ditt smeknamn när som helst.", name: "Namn", nick: "Smeknamn (kan ändras när som helst)", email: "E-postadress", phone: "Telefonnummer", uiLang: "Appens språk", save: "Spara", close: "Stäng", roomTitle: "Rum och profil", roomPin: "Rumslösenord (valfritt)", enter: "Gå in", cancel: "Avbryt", pinTitle: "🔒 Lösenordsskyddat rum", pinDesc: "Ange rumslösenordet för att gå in.", joinPh: "Rumskod (t.ex. R3C7NW)", joinBtn: "Gå in", joinEmpty: "Ange en rumskod" },
+    it: { appTitle: "Traduttore in Tempo Reale Padel Killer", solo: "Traduci", room: "💬 Chat di gruppo", back: "← Stanze", cfg: "Impostazioni", share: "Link d'invito", clear: "Svuota", send: "Invia", phSolo: "Scrivi in una delle 12 lingue", sub: "Traduzione istantanea di testo e voce", autoOn: "🔊 Auto", autoOff: "🔇 Off", profTitle: "Registrati · Profilo", profDesc: "Inserisci le informazioni di base per iniziare. Puoi cambiare il nickname in qualsiasi momento.", name: "Nome", nick: "Nickname (modificabile in qualsiasi momento)", email: "Indirizzo email", phone: "Numero di telefono", uiLang: "Lingua dell'app", save: "Salva", close: "Chiudi", roomTitle: "Stanza e profilo", roomPin: "Password della stanza (facoltativa)", enter: "Entra", cancel: "Annulla", pinTitle: "🔒 Stanza con password", pinDesc: "Inserisci la password della stanza per entrare.", joinPh: "Codice stanza (es. R3C7NW)", joinBtn: "Entra", joinEmpty: "Inserisci un codice stanza" }
   };
 
   const profileBtn = document.getElementById("profileBtn");
@@ -2943,6 +3072,10 @@ textarea#inputText::placeholder { color: var(--faint); }
     document.getElementById("pinPromptDesc").textContent = t.pinDesc;
     pinPromptSubmitBtn.textContent = t.enter;
     pinPromptCancelBtn.textContent = t.cancel;
+    const joinIn = document.getElementById("joinRoomInput");
+    const joinBt = document.getElementById("joinRoomBtn");
+    if (joinIn) joinIn.placeholder = t.joinPh;
+    if (joinBt) joinBt.textContent = t.joinBtn;
     if (profileBtn) {
       profileBtn.textContent = myProfile && myProfile.nickname ? `👤 ${myProfile.nickname}` : "👤 가입";
     }

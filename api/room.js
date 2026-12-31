@@ -53,6 +53,74 @@ async function getRoomPinHash(room) {
   return (await getRoomMeta(room)).pinHash;
 }
 
+const LOCKED_PREVIEW = "🔒 비밀번호로 보호된 대화방";
+
+function parseRoomCodes(raw, max = 24) {
+  const out = [];
+  for (const part of String(raw || "").split(",")) {
+    const c = String(part || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 24);
+    if (!c || c.startsWith("__")) continue;
+    if (!out.includes(c)) out.push(c);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+function metaOfRow(row) {
+  const trs = Array.isArray(row && row.translations) ? row.translations : [];
+  const meta = trs.find(t => t && t.lang === "_meta") || {};
+  return {
+    pinHash: typeof meta.pin_hash === "string" ? meta.pin_hash : "",
+    ownerId: typeof meta.owner_id === "string" ? meta.owner_id : "",
+  };
+}
+
+// Fetch __meta__ rows (latest first). Returns a Map of room code -> { pinHash, ownerId }.
+async function fetchRoomMetaMap(filter = {}) {
+  const params = new URLSearchParams({
+    select: "id,room_code,translations",
+    sender_id: "eq.__meta__",
+    order: "id.desc",
+    limit: "1000",
+    ...filter,
+  });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/translator_messages?${params.toString()}`, {
+    headers: supabaseHeaders(),
+  });
+  const map = new Map();
+  if (!r.ok) return map;
+  const rows = await r.json();
+  if (!Array.isArray(rows)) return map;
+  for (const row of rows) {
+    const code = sanitizeRoom(row && row.room_code);
+    if (!code || code.startsWith("__") || map.has(code)) continue;
+    map.set(code, metaOfRow(row));
+  }
+  return map;
+}
+
+// Last message + exact message count for one room.
+async function fetchRoomSummary(room) {
+  const params = new URLSearchParams({
+    select: "id,room_code,sender_name,original,created_at",
+    room_code: `eq.${room}`,
+    sender_id: "neq.__meta__",
+    order: "id.desc",
+    limit: "1",
+  });
+  const r = await fetch(`${SUPABASE_URL}/rest/v1/translator_messages?${params.toString()}`, {
+    headers: supabaseHeaders({ Prefer: "count=exact" }),
+  });
+  if (!r.ok) return null;
+  const range = r.headers.get("content-range") || "";
+  let total = parseInt(range.split("/")[1], 10);
+  if (!Number.isFinite(total)) total = 0;
+  let rows = [];
+  try { rows = await r.json(); } catch { rows = []; }
+  const last = Array.isArray(rows) && rows[0] ? rows[0] : null;
+  return { total, last };
+}
+
 async function saveRoomMeta(room, { pinHash = "", ownerId = "" }) {
   await fetch(
     `${SUPABASE_URL}/rest/v1/translator_messages?room_code=eq.${encodeURIComponent(room)}&sender_id=eq.__meta__`,
@@ -151,54 +219,58 @@ export default async function handler(req, res) {
   try {
     if (req.method === "GET") {
       if (req.query && req.query.list === "1") {
-        const params = new URLSearchParams({
-          select: "id,room_code,sender_id,sender_name,original,translations,created_at",
-          order: "id.desc",
-          limit: "500",
-        });
-        const r = await fetch(`${SUPABASE_URL}/rest/v1/translator_messages?${params.toString()}`, {
-          headers: supabaseHeaders(),
-        });
-        if (!r.ok) {
-          const errText = await r.text();
-          return res.status(502).json({ ok: false, configured: true, error: `db_list_${r.status}`, detail: errText.slice(0, 200) });
+        // Private room list: only rooms the caller already knows about (rooms=R1,R2)
+        // or owns (uid=...) are returned. With neither, nothing is returned.
+        const requested = parseRoomCodes(req.query.rooms, 24);
+        const uid = String(req.query.uid || "").slice(0, 64);
+        if (!requested.length && !uid) {
+          return res.status(200).json({ ok: true, configured: true, rooms: [] });
         }
-        const rows = await r.json();
-        const map = new Map();
-        const lockedMap = new Map();
-        if (Array.isArray(rows)) {
-          for (const row of rows) {
-            if (row.room_code === "__USERS__") continue;
-            const code = sanitizeRoom(row.room_code);
-            if (row.sender_id === "__meta__") {
-              if (!lockedMap.has(code)) {
-                const trs = Array.isArray(row.translations) ? row.translations : [];
-                const meta = trs.find(t => t && t.lang === "_meta");
-                lockedMap.set(code, Boolean(meta && meta.pin_hash));
-              }
-              continue;
-            }
-            if (!map.has(code)) {
-              map.set(code, {
-                room_code: code,
-                last_message: String(row.original || "").slice(0, 80),
-                last_sender: String(row.sender_name || ""),
-                last_at: row.created_at || "",
-                message_count: 1,
-                locked: false,
-              });
-            } else {
-              map.get(code).message_count += 1;
-            }
+
+        let metaMap;
+        if (uid) {
+          metaMap = await fetchRoomMetaMap();
+        } else {
+          metaMap = await fetchRoomMetaMap({ room_code: `in.(${requested.join(",")})` });
+        }
+
+        const codes = requested.slice();
+        if (uid) {
+          for (const [code, meta] of metaMap.entries()) {
+            if (codes.length >= 24) break;
+            if (meta.ownerId && meta.ownerId === uid && !codes.includes(code)) codes.push(code);
           }
         }
-        for (const [code, isLocked] of lockedMap.entries()) {
-          if (map.has(code)) map.get(code).locked = isLocked;
+        if (!codes.length) {
+          return res.status(200).json({ ok: true, configured: true, rooms: [] });
         }
+
+        const summaries = await Promise.all(
+          codes.map(async (code) => {
+            const meta = metaMap.get(code) || { pinHash: "", ownerId: "" };
+            const locked = Boolean(meta.pinHash);
+            const summary = await fetchRoomSummary(code);
+            if (!summary) return null;
+            const exists = summary.total > 0 || metaMap.has(code);
+            if (!exists) return null;
+            const givenPin = String((req.query && req.query["p_" + code]) || "").trim();
+            const unlocked = !locked || (Boolean(givenPin) && hashPin(code, givenPin) === meta.pinHash);
+            const last = summary.last || {};
+            return {
+              room_code: code,
+              last_message: unlocked ? String(last.original || "").slice(0, 80) : LOCKED_PREVIEW,
+              last_sender: unlocked ? String(last.sender_name || "") : "",
+              last_at: last.created_at || "",
+              message_count: summary.total,
+              locked,
+            };
+          })
+        );
+
         return res.status(200).json({
           ok: true,
           configured: true,
-          rooms: Array.from(map.values()),
+          rooms: summaries.filter(Boolean),
         });
       }
 
