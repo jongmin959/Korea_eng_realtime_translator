@@ -3360,6 +3360,8 @@ textarea#inputText::placeholder { color: var(--faint); }
     const t = liveT();
     liveSrcLabel.textContent = t.liveFrom;
     liveDstLabel.textContent = t.liveTo;
+    liveSrcSelect.setAttribute("aria-label", t.liveFrom);
+    liveDstSelect.setAttribute("aria-label", t.liveTo);
     liveTip.textContent = t.liveTip;
     liveInterimLabel.textContent = t.liveInterim;
     liveCopyBtn.textContent = t.liveCopy;
@@ -3737,11 +3739,11 @@ textarea#inputText::placeholder { color: var(--faint); }
   liveClearBtn.addEventListener("click", () => {
     const t = liveT();
     const now = Date.now();
-    if (now - live.clearArmedAt > 3000) {
+    if (now - live.clearArmedAt > 6000) {
       live.clearArmedAt = now;
       liveClearBtn.classList.add("arming");
       showToast(t.liveClearConfirm);
-      setTimeout(() => { liveClearBtn.classList.remove("arming"); }, 3000);
+      setTimeout(() => { liveClearBtn.classList.remove("arming"); }, 6000);
       return;
     }
     live.clearArmedAt = 0;
