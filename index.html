@@ -169,8 +169,8 @@ html, body {
 /* Primary Tab Switch */
 .tab-switch {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
   margin-top: 10px;
   padding: 4px;
   border-radius: 14px;
@@ -180,14 +180,22 @@ html, body {
   appearance: none;
   border: 0;
   height: 36px;
+  min-width: 0;
+  padding: 0 4px;
   border-radius: 10px;
   background: transparent;
   color: var(--quiet);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   cursor: pointer;
   transition: background 150ms ease-out, color 150ms ease-out;
+}
+@media (max-width: 360px) {
+  .tab-btn { font-size: 11.5px; padding: 0 2px; }
 }
 .tab-btn.active {
   background: var(--card);
@@ -1063,6 +1071,177 @@ textarea#inputText::placeholder { color: var(--faint); }
   opacity: 1;
   transform: translateX(-50%) translateY(0);
 }
+/* Live interpreting tab */
+.live-panel {
+  --live-text: 20px;
+  --live-orig: 12.5px;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 12px 14px 14px;
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  -webkit-overflow-scrolling: touch;
+}
+.live-panel.show { display: flex; }
+.live-panel[data-size="large"] { --live-text: 24px; --live-orig: 14px; }
+.live-panel[data-size="xlarge"] { --live-text: 28px; --live-orig: 15.5px; }
+
+.live-config {
+  flex: 0 0 auto;
+  background: var(--card);
+  border-radius: 16px;
+  padding: 10px 12px 11px;
+}
+.live-lang-row { display: flex; align-items: flex-end; gap: 6px; }
+.live-lang-field { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.live-lang-label { font-size: 11.5px; font-weight: 700; color: var(--quiet); padding-left: 2px; }
+.live-select {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  padding: 0 8px;
+}
+.live-swap-btn {
+  appearance: none;
+  border: 0;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.live-swap-btn:active { transform: scale(0.95); }
+.live-tip { margin: 8px 2px 0; font-size: 11.5px; line-height: 1.45; color: var(--quiet); }
+
+.live-status-row {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+.live-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--quiet);
+}
+.live-state.on { color: var(--red); }
+.live-pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--faint);
+  flex: 0 0 auto;
+}
+.live-state.on .live-pulse {
+  background: var(--red);
+  animation: livePulse 1.1s ease-in-out infinite;
+}
+@keyframes livePulse {
+  0%, 100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.45); }
+  50% { transform: scale(1.2); opacity: 0.75; box-shadow: 0 0 0 7px rgba(220, 38, 38, 0); }
+}
+
+.live-interim-card {
+  flex: 0 0 auto;
+  display: none;
+  background: var(--card);
+  border: 1.5px dashed var(--accent);
+  border-radius: 16px;
+  padding: 11px 14px 12px;
+}
+.live-interim-card.show { display: block; }
+.live-interim-label { font-size: 11.5px; font-weight: 700; color: var(--accent); margin-bottom: 4px; }
+.live-interim-orig { font-size: var(--live-orig); line-height: 1.45; color: var(--quiet); }
+.live-interim-tr { font-size: var(--live-text); font-weight: 800; line-height: 1.35; margin-top: 4px; }
+.live-interim-tr:empty { display: none; }
+
+.live-script { display: flex; flex-direction: column; gap: 9px; flex: 0 0 auto; }
+.live-item { background: var(--card); border-radius: 16px; padding: 10px 14px 11px; }
+.live-item-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+.live-item-time { font-size: 11px; font-weight: 600; color: var(--faint); }
+.live-item-lang { font-size: 11px; font-weight: 700; color: var(--accent); }
+.live-item-tr { font-size: var(--live-text); font-weight: 800; line-height: 1.35; color: var(--text); }
+.live-item-tr.live-pending { color: var(--faint); }
+.live-item-tr.live-err { font-size: 13px; font-weight: 600; color: var(--faint); }
+.live-item-src { font-size: var(--live-orig); line-height: 1.4; color: var(--quiet); margin-top: 4px; }
+.live-empty { margin: 14px auto 4px; text-align: center; padding: 14px 12px; max-width: 360px; }
+.live-empty-title { margin: 0 0 6px; font-size: 15px; font-weight: 800; }
+.live-empty-desc { margin: 0; font-size: 12.5px; line-height: 1.55; color: var(--quiet); }
+
+.live-controls {
+  flex: 0 0 auto;
+  background: var(--card);
+  padding: 9px 12px;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.live-controls.show { display: flex; }
+.live-toggle-btn {
+  appearance: none;
+  border: 0;
+  width: 100%;
+  min-height: 52px;
+  border-radius: 16px;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+}
+.live-toggle-btn:active { transform: scale(0.985); }
+.live-toggle-btn.on {
+  background: #DC2626;
+  box-shadow: none;
+  animation: liveBtnPulse 1.4s ease-in-out infinite;
+}
+@keyframes liveBtnPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.12); }
+}
+.live-tools { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.live-tools::-webkit-scrollbar { display: none; }
+.live-tool-btn {
+  appearance: none;
+  border: 0;
+  flex: 1 0 auto;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  background: var(--fill);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.live-tool-btn:active { transform: scale(0.96); }
+.live-tool-btn.on { background: var(--accent-soft); color: var(--accent); }
+.live-tool-btn.danger-text { color: var(--red); }
+.live-tool-btn.arming { background: #DC2626; color: #FFFFFF; }
 </style>
 </head>
 <body>
@@ -1105,6 +1284,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     <div class="tab-switch" role="tablist" aria-label="화면 전환">
       <button type="button" class="tab-btn active" id="tabSoloBtn" role="tab" aria-selected="true">내 번역</button>
       <button type="button" class="tab-btn" id="tabRoomBtn" role="tab" aria-selected="false">💬 함께 대화</button>
+      <button type="button" class="tab-btn" id="tabLiveBtn" role="tab" aria-selected="false">🎙️ 실시간 통역</button>
     </div>
 
     <div class="mode-strip" id="langStrip" role="group" aria-label="동시 번역 언어 선택 (최대 4개)">
@@ -1138,6 +1318,35 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   <main class="feed" id="feed"></main>
 
+  <main class="live-panel" id="livePanel" data-size="normal">
+    <div class="live-config">
+      <div class="live-lang-row">
+        <label class="live-lang-field">
+          <span class="live-lang-label" id="liveSrcLabel">듣는 언어</span>
+          <select id="liveSrcSelect" class="live-select" aria-label="듣는 언어"></select>
+        </label>
+        <button type="button" class="live-swap-btn" id="liveSwapBtn" aria-label="듣는 언어와 번역 언어 바꾸기" title="언어 바꾸기">⇄</button>
+        <label class="live-lang-field">
+          <span class="live-lang-label" id="liveDstLabel">번역 언어</span>
+          <select id="liveDstSelect" class="live-select" aria-label="번역 언어"></select>
+        </label>
+      </div>
+      <p class="live-tip" id="liveTip">스피커로 나오는 미팅·영상 소리를 계속 받아 번역해요. 같은 휴대폰에서 이어폰을 끼거나 화면을 끄면 마이크가 멈출 수 있어요.</p>
+    </div>
+
+    <div class="live-status-row">
+      <span class="live-state" id="liveState"><span class="live-pulse" id="livePulse"></span><span id="liveStateText">눌러서 시작하세요</span></span>
+    </div>
+
+    <div class="live-interim-card" id="liveInterimCard">
+      <div class="live-interim-label" id="liveInterimLabel">지금 듣는 중</div>
+      <div class="live-interim-orig" id="liveInterimOrig"></div>
+      <div class="live-interim-tr" id="liveInterimTr"></div>
+    </div>
+
+    <section class="live-script" id="liveScript"></section>
+  </main>
+
   <div class="preview-wrap" id="previewWrap">
     <div class="preview-card">
       <div class="preview-head">
@@ -1161,6 +1370,16 @@ textarea#inputText::placeholder { color: var(--faint); }
     <button type="button" class="voice-btn" id="micIdBtn" data-lang="id-ID" style="flex:0 0 auto;min-width:64px;">🎤 ID</button>
     <button type="button" class="voice-btn" id="micSvBtn" data-lang="sv-SE" style="flex:0 0 auto;min-width:64px;">🎤 SV</button>
     <button type="button" class="voice-btn" id="micItBtn" data-lang="it-IT" style="flex:0 0 auto;min-width:64px;">🎤 IT</button>
+  </div>
+
+  <div class="live-controls" id="liveControls">
+    <button type="button" class="live-toggle-btn" id="liveToggleBtn" aria-pressed="false">▶ 실시간 통역 시작</button>
+    <div class="live-tools">
+      <button type="button" class="live-tool-btn" id="liveSpeakBtn" aria-pressed="false">🔇 읽어주기 꺼짐</button>
+      <button type="button" class="live-tool-btn" id="liveSizeBtn">가 글자 크게</button>
+      <button type="button" class="live-tool-btn" id="liveCopyBtn">전체 복사</button>
+      <button type="button" class="live-tool-btn danger-text" id="liveClearBtn">기록 비우기</button>
+    </div>
   </div>
 
   <footer class="composer">
@@ -1573,6 +1792,7 @@ textarea#inputText::placeholder { color: var(--faint); }
   const composerEl = document.querySelector(".composer");
   const tabSoloBtn = document.getElementById("tabSoloBtn");
   const tabRoomBtn = document.getElementById("tabRoomBtn");
+  const tabLiveBtn = document.getElementById("tabLiveBtn");
   const inputEl = document.getElementById("inputText");
   const clearInputBtn = document.getElementById("clearInputBtn");
   const sendBtn = document.getElementById("sendBtn");
@@ -1864,16 +2084,32 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   function updateTabUI() {
     const isRoom = state.tab === "room";
+    const isLive = state.tab === "live";
     const isList = isRoom && state.roomView === "list";
-    tabSoloBtn.classList.toggle("active", !isRoom);
-    tabSoloBtn.setAttribute("aria-selected", !isRoom ? "true" : "false");
+    const isSolo = !isRoom && !isLive;
+    tabSoloBtn.classList.toggle("active", isSolo);
+    tabSoloBtn.setAttribute("aria-selected", isSolo ? "true" : "false");
     tabRoomBtn.classList.toggle("active", isRoom);
     tabRoomBtn.setAttribute("aria-selected", isRoom ? "true" : "false");
-    langStrip.style.display = isList ? "none" : "flex";
+    tabLiveBtn.classList.toggle("active", isLive);
+    tabLiveBtn.setAttribute("aria-selected", isLive ? "true" : "false");
+    if (!isLive) stopLive();
+    feedEl.style.display = isLive ? "none" : "flex";
+    livePanel.classList.toggle("show", isLive);
+    liveControls.classList.toggle("show", isLive);
+    langStrip.style.display = (isLive || isList) ? "none" : "flex";
     roomBar.classList.toggle("show", isRoom && !isList);
-    voiceBar.style.display = isList ? "none" : "flex";
-    composerEl.style.display = isList ? "none" : "flex";
+    voiceBar.style.display = (isLive || isList) ? "none" : "flex";
+    composerEl.style.display = (isLive || isList) ? "none" : "flex";
     hidePreview();
+    if (isLive) {
+      stopPolling();
+      const liveT = LIVE_I18N[currentUiLang] || LIVE_I18N.ko;
+      statusText.textContent = liveT.liveSub;
+      renderLiveScript();
+      applyLiveTexts();
+      return;
+    }
     if (isRoom) {
       if (isList) {
         stopPolling();
@@ -2326,7 +2562,7 @@ textarea#inputText::placeholder { color: var(--faint); }
   }
 
   async function requestLiveTranslate(text) {
-    if (state.tab === "room") return;
+    if (state.tab !== "solo") return;
     const reqId = ++state.liveReqId;
     renderPreviewLoading();
     try {
@@ -2572,6 +2808,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     state.roomView = "list";
     updateTabUI();
   });
+  tabLiveBtn.addEventListener("click", () => { state.tab = "live"; updateTabUI(); });
   roomListBackBtn.addEventListener("click", () => {
     state.roomView = "list";
     updateTabUI();
@@ -2598,7 +2835,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       updateLangPills();
       if (state.tab === "room") {
         renderRoomFeed();
-      } else {
+      } else if (state.tab === "solo") {
         const text = inputEl.value.trim();
         if (text) requestLiveTranslate(text);
       }
@@ -2607,7 +2844,7 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   inputEl.addEventListener("input", () => {
     autoGrow();
-    if (state.tab === "room") return;
+    if (state.tab !== "solo") return;
     const text = inputEl.value.trim();
     clearTimeout(debounceTimer);
     if (!text) {
@@ -2989,6 +3226,554 @@ textarea#inputText::placeholder { color: var(--faint); }
     }
   });
 
+  // ───────── 🎙️ 실시간 통역 (연속 듣기 · 실시간 자막 번역) ─────────
+  const STORAGE_KEY_LIVE_PAIR = "ko_en_tr_live_pair_v1";
+  const STORAGE_KEY_LIVE_LOGS = "ko_en_tr_live_logs_v1";
+  const STORAGE_KEY_LIVE_SIZE = "ko_en_tr_live_size_v1";
+  const STORAGE_KEY_LIVE_SPEAK = "ko_en_tr_live_speak_v1";
+  const LIVE_MAX_LOGS = 200;
+  const LIVE_SIZES = ["normal", "large", "xlarge"];
+  const LiveSpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  const LIVE_I18N = {
+    ko: { liveTab: "🎙️ 실시간 통역", liveFrom: "듣는 언어", liveTo: "번역 언어", liveSub: "듣는 대로 계속 실시간 통역", liveTip: "스피커로 나오는 미팅·영상 소리를 계속 받아 번역해요. 같은 휴대폰에서 이어폰을 끼거나 화면을 끄면 마이크가 멈출 수 있어요.", liveStart: "▶ 실시간 통역 시작", liveStop: "■ 통역 중지", liveIdle: "눌러서 시작하세요", liveListening: "듣는 중…", liveReconnecting: "다시 연결 중…", liveInterim: "지금 듣는 중", liveSpeakOn: "🔊 읽어주기", liveSpeakOff: "🔇 읽어주기 꺼짐", liveSize1: "가 글자 크게", liveSize2: "가 더 크게", liveSize3: "가 보통 크기", liveCopy: "전체 복사", liveClear: "기록 비우기", liveClearConfirm: "한 번 더 누르면 기록을 비워요", liveEmptyTitle: "실시간 통역 준비 완료", liveEmptyDesc: "▶를 누르면 스피커로 나오는 영상·미팅 소리를 계속 들으면서 번역 자막을 차곡차곡 쌓아 드려요.", liveUnsupported: "이 브라우저는 실시간 음성 인식을 지원하지 않아요. 피클 앱 안에서는 마이크가 막힐 수 있으니 크롬이나 Vercel 웹에서 열어 주세요.", liveDenied: "마이크 권한이 필요해요. 브라우저의 마이크 권한을 허용한 뒤 다시 눌러 주세요. 피클 앱이라면 크롬·Vercel 웹에서 열어 주세요.", liveCopied: "전체 기록을 복사했어요", liveCopyEmpty: "복사할 기록이 없어요", liveCleared: "기록을 비웠어요", liveTransFail: "번역을 잠시 못 했어요" },
+    en: { liveTab: "🎙️ Live", liveFrom: "Listening", liveTo: "Translate to", liveSub: "Continuous live interpreting", liveTip: "Keeps listening to meeting or video audio from the speaker and translates it. Earphones or turning off the screen may stop the mic on the same phone.", liveStart: "▶ Start live interpreting", liveStop: "■ Stop interpreting", liveIdle: "Tap to start", liveListening: "Listening…", liveReconnecting: "Reconnecting…", liveInterim: "Now hearing", liveSpeakOn: "🔊 Read aloud", liveSpeakOff: "🔇 Read aloud off", liveSize1: "A+ Bigger text", liveSize2: "A+ Even bigger", liveSize3: "A Reset size", liveCopy: "Copy all", liveClear: "Clear log", liveClearConfirm: "Tap again to clear the log", liveEmptyTitle: "Live interpreting is ready", liveEmptyDesc: "Tap ▶ to keep hearing video or meeting audio from the speaker and stack up translated subtitles.", liveUnsupported: "This browser does not support live speech recognition. In the Pickle app the mic may be blocked, so please use Chrome or the Vercel web app.", liveDenied: "Microphone permission is needed. Allow the mic in the browser and tap again. Inside the Pickle app, use Chrome or the Vercel web app.", liveCopied: "Copied the whole log", liveCopyEmpty: "Nothing to copy yet", liveCleared: "Log cleared", liveTransFail: "Translation temporarily unavailable" },
+    ja: { liveTab: "🎙️ 同時通訳", liveFrom: "聞く言語", liveTo: "翻訳先", liveSub: "聞き続けてリアルタイム同時通訳", liveTip: "スピーカーから流れる会議・動画の音を聞き続けて翻訳します。同じスマホでイヤホンを使ったり画面を消したりするとマイクが止まることがあります。", liveStart: "▶ 同時通訳を開始", liveStop: "■ 通訳を停止", liveIdle: "タップして開始", liveListening: "聞いています…", liveReconnecting: "再接続中…", liveInterim: "今聞いている内容", liveSpeakOn: "🔊 読み上げ", liveSpeakOff: "🔇 読み上げオフ", liveSize1: "A+ 文字を大きく", liveSize2: "A+ もっと大きく", liveSize3: "A 標準サイズ", liveCopy: "すべてコピー", liveClear: "記録を消す", liveClearConfirm: "もう一度タップで記録を消去", liveEmptyTitle: "同時通訳の準備ができました", liveEmptyDesc: "▶を押すと、スピーカーから流れる動画・会議の音を聞き続けて翻訳字幕を貯めていきます。", liveUnsupported: "このブラウザは音声認識に対応していません。Pickle アプリ内ではマイクがブロックされる場合があるため、Chrome または Vercel 版で開いてください。", liveDenied: "マイクの許可が必要です。ブラウザでマイクを許可してからもう一度押してください。Pickle アプリなら Chrome・Vercel 版で開いてください。", liveCopied: "記録をすべてコピーしました", liveCopyEmpty: "コピーする記録がありません", liveCleared: "記録を消しました", liveTransFail: "翻訳を一時的に利用できません" },
+    zh: { liveTab: "🎙️ 同传", liveFrom: "收听语言", liveTo: "翻译成", liveSub: "持续收听·实时同声翻译", liveTip: "持续收听扬声器播放的会议或视频声音并翻译。同一部手机上使用耳机或关闭屏幕可能会导致麦克风停止。", liveStart: "▶ 开始实时同传", liveStop: "■ 停止同传", liveIdle: "点击开始", liveListening: "正在收听…", liveReconnecting: "正在重新连接…", liveInterim: "正在收听", liveSpeakOn: "🔊 朗读", liveSpeakOff: "🔇 朗读已关", liveSize1: "A+ 放大文字", liveSize2: "A+ 再大一点", liveSize3: "A 默认大小", liveCopy: "复制全部", liveClear: "清空记录", liveClearConfirm: "再点一次即可清空记录", liveEmptyTitle: "实时同传已就绪", liveEmptyDesc: "点击 ▶ 后，会持续收听扬声器里的视频·会议声音，并把翻译字幕一条条累积下来。", liveUnsupported: "此浏览器不支持实时语音识别。Pickle 应用内麦克风可能被屏蔽，请用 Chrome 或 Vercel 网页版打开。", liveDenied: "需要麦克风权限。请在浏览器中允许麦克风后再次点击。在 Pickle 应用内请改用 Chrome 或 Vercel 网页版。", liveCopied: "已复制全部记录", liveCopyEmpty: "还没有可复制的记录", liveCleared: "已清空记录", liveTransFail: "翻译暂时不可用" },
+    es: { liveTab: "🎙️ En vivo", liveFrom: "Escuchar", liveTo: "Traducir a", liveSub: "Interpretación en vivo continua", liveTip: "Sigue escuchando el audio de reuniones o vídeos del altavoz y lo traduce. Con auriculares o la pantalla apagada, el micrófono puede detenerse.", liveStart: "▶ Iniciar interpretación", liveStop: "■ Detener", liveIdle: "Toca para empezar", liveListening: "Escuchando…", liveReconnecting: "Reconectando…", liveInterim: "Escuchando ahora", liveSpeakOn: "🔊 Leer en voz alta", liveSpeakOff: "🔇 Lectura apagada", liveSize1: "A+ Texto grande", liveSize2: "A+ Más grande", liveSize3: "A Tamaño normal", liveCopy: "Copiar todo", liveClear: "Borrar registro", liveClearConfirm: "Toca otra vez para borrar el registro", liveEmptyTitle: "La interpretación en vivo está lista", liveEmptyDesc: "Toca ▶ para seguir escuchando el audio del altavoz y acumular subtítulos traducidos.", liveUnsupported: "Este navegador no admite reconocimiento de voz en vivo. En la app Pickle el micrófono puede estar bloqueado: ábrelo en Chrome o en la web de Vercel.", liveDenied: "Se necesita permiso de micrófono. Permítelo en el navegador y vuelve a tocar. En la app Pickle usa Chrome o la web de Vercel.", liveCopied: "Registro copiado", liveCopyEmpty: "Aún no hay nada que copiar", liveCleared: "Registro borrado", liveTransFail: "Traducción no disponible ahora" },
+    de: { liveTab: "🎙️ Live", liveFrom: "Hören", liveTo: "Übersetzen in", liveSub: "Fortlaufend live dolmetschen", liveTip: "Hört weiter Meeting- oder Videoton vom Lautsprecher und übersetzt ihn. Kopfhörer oder ausgeschalteter Bildschirm kann das Mikrofon stoppen.", liveStart: "▶ Live-Dolmetschen starten", liveStop: "■ Dolmetschen stoppen", liveIdle: "Zum Starten tippen", liveListening: "Hört zu…", liveReconnecting: "Verbindet neu…", liveInterim: "Hört gerade", liveSpeakOn: "🔊 Vorlesen", liveSpeakOff: "🔇 Vorlesen aus", liveSize1: "A+ Größer", liveSize2: "A+ Noch größer", liveSize3: "A Normalgröße", liveCopy: "Alles kopieren", liveClear: "Verlauf leeren", liveClearConfirm: "Nochmal tippen zum Leeren", liveEmptyTitle: "Live-Dolmetschen ist bereit", liveEmptyDesc: "Tippe auf ▶, um Lautsprecher-Ton von Video oder Meeting weiter zu hören und übersetzte Untertitel zu sammeln.", liveUnsupported: "Dieser Browser unterstützt keine Live-Spracherkennung. In der Pickle-App kann das Mikrofon blockiert sein – öffne es in Chrome oder der Vercel-Web-App.", liveDenied: "Mikrofonberechtigung nötig. Erlaube das Mikrofon im Browser und tippe erneut. In der Pickle-App nutze Chrome oder die Vercel-Web-App.", liveCopied: "Verlauf kopiert", liveCopyEmpty: "Noch nichts zum Kopieren", liveCleared: "Verlauf geleert", liveTransFail: "Übersetzung gerade nicht verfügbar" },
+    vi: { liveTab: "🎙️ Trực tiếp", liveFrom: "Nghe tiếng", liveTo: "Dịch sang", liveSub: "Phiên dịch trực tiếp liên tục", liveTip: "Liên tục nghe âm thanh cuộc họp·video từ loa và dịch. Đeo tai nghe hoặc tắt màn hình trên cùng điện thoại có thể làm mic dừng.", liveStart: "▶ Bắt đầu phiên dịch", liveStop: "■ Dừng phiên dịch", liveIdle: "Chạm để bắt đầu", liveListening: "Đang nghe…", liveReconnecting: "Đang kết nối lại…", liveInterim: "Đang nghe", liveSpeakOn: "🔊 Đọc to", liveSpeakOff: "🔇 Tắt đọc to", liveSize1: "A+ Chữ lớn hơn", liveSize2: "A+ Lớn nữa", liveSize3: "A Cỡ bình thường", liveCopy: "Sao chép tất cả", liveClear: "Xóa ghi chép", liveClearConfirm: "Chạm lần nữa để xóa ghi chép", liveEmptyTitle: "Phiên dịch trực tiếp đã sẵn sàng", liveEmptyDesc: "Chạm ▶ để tiếp tục nghe âm thanh video·cuộc họp từ loa và tích lũy phụ đề dịch.", liveUnsupported: "Trình duyệt này không hỗ trợ nhận dạng giọng nói trực tiếp. Trong ứng dụng Pickle micrô có thể bị chặn, hãy mở bằng Chrome hoặc bản web Vercel.", liveDenied: "Cần quyền micrô. Hãy cho phép micrô trên trình duyệt rồi chạm lại. Trong ứng dụng Pickle hãy dùng Chrome hoặc bản web Vercel.", liveCopied: "Đã sao chép toàn bộ ghi chép", liveCopyEmpty: "Chưa có gì để sao chép", liveCleared: "Đã xóa ghi chép", liveTransFail: "Tạm thời chưa dịch được" },
+    th: { liveTab: "🎙️ ถ่ายทอดสด", liveFrom: "ภาษาที่ฟัง", liveTo: "แปลเป็น", liveSub: "ฟังต่อเนื่องแปลสดแบบเรียลไทม์", liveTip: "ฟังเสียงประชุม·วิดีโอจากลำโพงต่อเนื่องแล้วแปลให้ ใช้หูฟังหรือปิดหน้าจออาจทำให้ไมค์หยุดได้", liveStart: "▶ เริ่มล่ามสด", liveStop: "■ หยุดล่าม", liveIdle: "แตะเพื่อเริ่ม", liveListening: "กำลังฟัง…", liveReconnecting: "กำลังเชื่อมต่อใหม่…", liveInterim: "กำลังฟังตอนนี้", liveSpeakOn: "🔊 อ่านออกเสียง", liveSpeakOff: "🔇 ปิดการอ่านออกเสียง", liveSize1: "A+ ตัวใหญ่ขึ้น", liveSize2: "A+ ใหญ่ขึ้นอีก", liveSize3: "A ขนาดปกติ", liveCopy: "คัดลอกทั้งหมด", liveClear: "ล้างบันทึก", liveClearConfirm: "แตะอีกครั้งเพื่อล้างบันทึก", liveEmptyTitle: "พร้อมล่ามสดแล้ว", liveEmptyDesc: "แตะ ▶ เพื่อฟังเสียงวิดีโอ·ประชุมจากลำโพงต่อเนื่องและสะสมคำบรรยายที่แปล", liveUnsupported: "เบราว์เซอร์นี้ไม่รองรับการรู้จำเสียงสด ในแอป Pickle ไมโครโฟนอาจถูกบล็อก กรุณาเปิดใน Chrome หรือเว็บ Vercel", liveDenied: "ต้องอนุญาตไมโครโฟน กรุณาอนุญาตในเบราว์เซอร์แล้วแตะอีกครั้ง ในแอป Pickle ให้ใช้ Chrome หรือเว็บ Vercel", liveCopied: "คัดลอกบันทึกทั้งหมดแล้ว", liveCopyEmpty: "ยังไม่มีอะไรให้คัดลอก", liveCleared: "ล้างบันทึกแล้ว", liveTransFail: "แปลไม่ได้ชั่วคราว" },
+    pt: { liveTab: "🎙️ Ao vivo", liveFrom: "Ouvir", liveTo: "Traduzir para", liveSub: "Interpretação ao vivo contínua", liveTip: "Continua ouvindo o áudio de reuniões ou vídeos pelo alto-falante e traduz. Fones de ouvido ou tela apagada podem parar o microfone no mesmo celular.", liveStart: "▶ Iniciar interpretação", liveStop: "■ Parar interpretação", liveIdle: "Toque para começar", liveListening: "Ouvindo…", liveReconnecting: "Reconectando…", liveInterim: "Ouvindo agora", liveSpeakOn: "🔊 Ler em voz alta", liveSpeakOff: "🔇 Leitura desligada", liveSize1: "A+ Texto maior", liveSize2: "A+ Ainda maior", liveSize3: "A Tamanho normal", liveCopy: "Copiar tudo", liveClear: "Limpar registro", liveClearConfirm: "Toque de novo para limpar o registro", liveEmptyTitle: "Interpretação ao vivo pronta", liveEmptyDesc: "Toque em ▶ para continuar ouvindo o áudio do alto-falante e acumular legendas traduzidas.", liveUnsupported: "Este navegador não suporta reconhecimento de voz ao vivo. No app Pickle o microfone pode estar bloqueado; abra no Chrome ou na web Vercel.", liveDenied: "É preciso permissão de microfone. Permita no navegador e toque novamente. No app Pickle use o Chrome ou a web Vercel.", liveCopied: "Registro copiado", liveCopyEmpty: "Nada para copiar ainda", liveCleared: "Registro limpo", liveTransFail: "Tradução indisponível no momento" },
+    id: { liveTab: "🎙️ Langsung", liveFrom: "Dengarkan", liveTo: "Terjemahkan ke", liveSub: "Interpretasi langsung terus-menerus", liveTip: "Terus mendengarkan suara rapat atau video dari speaker lalu menerjemahkannya. Earphone atau layar mati di ponsel yang sama bisa menghentikan mikrofon.", liveStart: "▶ Mulai interpretasi", liveStop: "■ Hentikan interpretasi", liveIdle: "Ketuk untuk mulai", liveListening: "Mendengarkan…", liveReconnecting: "Menyambung ulang…", liveInterim: "Sedang didengar", liveSpeakOn: "🔊 Bacakan", liveSpeakOff: "🔇 Bacakan mati", liveSize1: "A+ Teks lebih besar", liveSize2: "A+ Lebih besar lagi", liveSize3: "A Ukuran normal", liveCopy: "Salin semua", liveClear: "Hapus catatan", liveClearConfirm: "Ketuk lagi untuk menghapus catatan", liveEmptyTitle: "Interpretasi langsung siap", liveEmptyDesc: "Ketuk ▶ untuk terus mendengarkan suara video·rapat dari speaker dan menumpuk subtitel terjemahan.", liveUnsupported: "Browser ini tidak mendukung pengenalan suara langsung. Di aplikasi Pickle mikrofon bisa diblokir; buka di Chrome atau web Vercel.", liveDenied: "Butuh izin mikrofon. Izinkan di browser lalu ketuk lagi. Di aplikasi Pickle gunakan Chrome atau web Vercel.", liveCopied: "Semua catatan disalin", liveCopyEmpty: "Belum ada yang bisa disalin", liveCleared: "Catatan dihapus", liveTransFail: "Terjemahan sementara tidak tersedia" },
+    sv: { liveTab: "🎙️ Live", liveFrom: "Lyssna på", liveTo: "Översätt till", liveSub: "Löpande direktöversättning", liveTip: "Lyssnar hela tiden på ljud från möten eller videor i högtalaren och översätter. Hörlurar eller släckt skärm kan stoppa mikrofonen på samma telefon.", liveStart: "▶ Starta direktöversättning", liveStop: "■ Stoppa tolkning", liveIdle: "Tryck för att starta", liveListening: "Lyssnar…", liveReconnecting: "Återansluter…", liveInterim: "Lyssnar nu", liveSpeakOn: "🔊 Läs upp", liveSpeakOff: "🔇 Uppläsning av", liveSize1: "A+ Större text", liveSize2: "A+ Ännu större", liveSize3: "A Normal storlek", liveCopy: "Kopiera allt", liveClear: "Rensa loggen", liveClearConfirm: "Tryck igen för att rensa loggen", liveEmptyTitle: "Direktöversättningen är redo", liveEmptyDesc: "Tryck på ▶ för att fortsätta lyssna på ljud från video eller möte i högtalaren och samla översatta undertexter.", liveUnsupported: "Den här webbläsaren stöder inte taligenkänning i realtid. I Pickle-appen kan mikrofonen vara blockerad – öppna i Chrome eller Vercel-webben.", liveDenied: "Mikrofonbehörighet krävs. Tillåt mikrofonen i webbläsaren och tryck igen. I Pickle-appen använd Chrome eller Vercel-webben.", liveCopied: "Hela loggen kopierad", liveCopyEmpty: "Inget att kopiera än", liveCleared: "Loggen rensad", liveTransFail: "Översättning tillfälligt otillgänglig" },
+    it: { liveTab: "🎙️ Live", liveFrom: "Ascolta", liveTo: "Traduci in", liveSub: "Interpretariato live continuo", liveTip: "Continua ad ascoltare l'audio di riunioni o video dallo speaker e lo traduce. Auricolari o schermo spento possono fermare il microfono sullo stesso telefono.", liveStart: "▶ Avvia interpretariato", liveStop: "■ Ferma interpretariato", liveIdle: "Tocca per iniziare", liveListening: "In ascolto…", liveReconnecting: "Riconnessione…", liveInterim: "In ascolto ora", liveSpeakOn: "🔊 Leggi ad alta voce", liveSpeakOff: "🔇 Lettura disattivata", liveSize1: "A+ Testo più grande", liveSize2: "A+ Ancora più grande", liveSize3: "A Dimensione normale", liveCopy: "Copia tutto", liveClear: "Svuota registro", liveClearConfirm: "Tocca di nuovo per svuotare il registro", liveEmptyTitle: "Interpretariato live pronto", liveEmptyDesc: "Tocca ▶ per continuare ad ascoltare l'audio di video o riunioni dallo speaker e accumulare sottotitoli tradotti.", liveUnsupported: "Questo browser non supporta il riconoscimento vocale live. Nell'app Pickle il microfono può essere bloccato: apri in Chrome o sul web Vercel.", liveDenied: "Serve il permesso del microfono. Consentilo nel browser e tocca di nuovo. Nell'app Pickle usa Chrome o il web Vercel.", liveCopied: "Registro copiato", liveCopyEmpty: "Ancora niente da copiare", liveCleared: "Registro svuotato", liveTransFail: "Traduzione temporaneamente non disponibile" }
+  };
+
+  const livePanel = document.getElementById("livePanel");
+  const liveControls = document.getElementById("liveControls");
+  const liveSrcSelect = document.getElementById("liveSrcSelect");
+  const liveDstSelect = document.getElementById("liveDstSelect");
+  const liveSwapBtn = document.getElementById("liveSwapBtn");
+  const liveSrcLabel = document.getElementById("liveSrcLabel");
+  const liveDstLabel = document.getElementById("liveDstLabel");
+  const liveTip = document.getElementById("liveTip");
+  const liveState = document.getElementById("liveState");
+  const liveStateText = document.getElementById("liveStateText");
+  const liveInterimCard = document.getElementById("liveInterimCard");
+  const liveInterimLabel = document.getElementById("liveInterimLabel");
+  const liveInterimOrig = document.getElementById("liveInterimOrig");
+  const liveInterimTr = document.getElementById("liveInterimTr");
+  const liveScript = document.getElementById("liveScript");
+  const liveToggleBtn = document.getElementById("liveToggleBtn");
+  const liveSpeakBtn = document.getElementById("liveSpeakBtn");
+  const liveSizeBtn = document.getElementById("liveSizeBtn");
+  const liveCopyBtn = document.getElementById("liveCopyBtn");
+  const liveClearBtn = document.getElementById("liveClearBtn");
+
+  function liveT() { return LIVE_I18N[currentUiLang] || LIVE_I18N.ko; }
+
+  function loadLivePair() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_LIVE_PAIR);
+      if (!raw) return { src: "en", dst: "ko" };
+      const p = JSON.parse(raw) || {};
+      return { src: ALL_LANGS.includes(p.src) ? p.src : "en", dst: ALL_LANGS.includes(p.dst) ? p.dst : "ko" };
+    } catch { return { src: "en", dst: "ko" }; }
+  }
+  function saveLivePair() {
+    try { localStorage.setItem(STORAGE_KEY_LIVE_PAIR, JSON.stringify({ src: live.src, dst: live.dst })); } catch {}
+  }
+  function loadLiveLogs() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY_LIVE_LOGS);
+      if (!raw) return [];
+      const arr = JSON.parse(raw);
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(x => x && typeof x.orig === "string" && typeof x.tr === "string")
+        .slice(-LIVE_MAX_LOGS)
+        .map(x => ({
+          id: String(x.id || ("l_" + Math.random().toString(36).slice(2, 8))),
+          t: x.t || new Date().toISOString(),
+          src: ALL_LANGS.includes(x.src) ? x.src : "en",
+          dst: ALL_LANGS.includes(x.dst) ? x.dst : "ko",
+          orig: x.orig,
+          tr: x.tr,
+          err: !x.tr,
+          pending: false
+        }));
+    } catch { return []; }
+  }
+  function saveLiveLogs() {
+    try {
+      localStorage.setItem(STORAGE_KEY_LIVE_LOGS, JSON.stringify(live.logs.slice(-LIVE_MAX_LOGS).map(x => ({
+        id: x.id, t: x.t, src: x.src, dst: x.dst, orig: x.orig, tr: x.tr || ""
+      }))));
+    } catch {}
+  }
+
+  const live = {
+    running: false,
+    src: "en",
+    dst: "ko",
+    rec: null,
+    restartTimer: null,
+    errStreak: 0,
+    wakeLock: null,
+    speak: false,
+    size: "normal",
+    logs: [],
+    interimText: "",
+    interimReqTimer: null,
+    interimLastSent: "",
+    interimLastDone: "",
+    interimSeq: 0,
+    clearArmedAt: 0,
+    lastFinalText: "",
+    lastFinalAt: 0,
+    echoUntil: 0,
+    stateKey: "idle"
+  };
+
+  function liveSpeechCode(lang) {
+    return (LANG_META[lang] && LANG_META[lang].tts) || "en-US";
+  }
+  function liveClock(v) {
+    const d = v instanceof Date ? v : new Date(v || Date.now());
+    if (isNaN(d.getTime())) return "";
+    const p = n => String(n).padStart(2, "0");
+    return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+  }
+  function liveStateLabel(key, t) {
+    if (key === "listening") return t.liveListening;
+    if (key === "reconnecting") return t.liveReconnecting;
+    return t.liveIdle;
+  }
+  function setLiveState(key) {
+    live.stateKey = key;
+    const t = liveT();
+    liveStateText.textContent = liveStateLabel(key, t);
+    liveState.classList.toggle("on", key === "listening" || key === "reconnecting");
+  }
+
+  function applyLiveTexts() {
+    const t = liveT();
+    liveSrcLabel.textContent = t.liveFrom;
+    liveDstLabel.textContent = t.liveTo;
+    liveTip.textContent = t.liveTip;
+    liveInterimLabel.textContent = t.liveInterim;
+    liveCopyBtn.textContent = t.liveCopy;
+    liveClearBtn.textContent = t.liveClear;
+    updateLiveSizeBtn();
+    updateLiveSpeakBtn();
+    updateLiveToggle();
+    liveStateText.textContent = liveStateLabel(live.stateKey, t);
+    liveState.classList.toggle("on", live.stateKey === "listening" || live.stateKey === "reconnecting");
+    renderLiveScript();
+  }
+
+  function updateLiveToggle() {
+    const t = liveT();
+    liveToggleBtn.textContent = live.running ? t.liveStop : t.liveStart;
+    liveToggleBtn.classList.toggle("on", live.running);
+    liveToggleBtn.setAttribute("aria-pressed", live.running ? "true" : "false");
+  }
+  function updateLiveSpeakBtn() {
+    const t = liveT();
+    liveSpeakBtn.classList.toggle("on", live.speak);
+    liveSpeakBtn.setAttribute("aria-pressed", live.speak ? "true" : "false");
+    liveSpeakBtn.textContent = live.speak ? t.liveSpeakOn : t.liveSpeakOff;
+  }
+  function updateLiveSizeBtn() {
+    const t = liveT();
+    liveSizeBtn.textContent = live.size === "normal" ? t.liveSize1 : live.size === "large" ? t.liveSize2 : t.liveSize3;
+  }
+  function applyLiveSize() {
+    livePanel.dataset.size = live.size;
+    updateLiveSizeBtn();
+  }
+
+  function populateLiveSelects() {
+    const opts = ALL_LANGS.map(c => {
+      const m = LANG_META[c] || { flag: "", name: c };
+      return `<option value="${c}">${m.flag || ""} ${escapeHtml(m.name || c)}</option>`;
+    }).join("");
+    liveSrcSelect.innerHTML = opts;
+    liveDstSelect.innerHTML = opts;
+    liveSrcSelect.value = live.src;
+    liveDstSelect.value = live.dst;
+  }
+
+  function renderLiveScript() {
+    const t = liveT();
+    if (!live.logs.length) {
+      liveScript.innerHTML = `<div class="live-empty"><p class="live-empty-title">${escapeHtml(t.liveEmptyTitle)}</p><p class="live-empty-desc">${escapeHtml(t.liveEmptyDesc)}</p></div>`;
+      return;
+    }
+    liveScript.innerHTML = live.logs.map(it => {
+      const dm = LANG_META[it.dst] || { flag: "", name: it.dst };
+      const sm = LANG_META[it.src] || { flag: "", name: it.src };
+      const time = liveClock(it.t);
+      let trHtml = `<div class="live-item-tr">${escapeHtml(it.tr)}</div>`;
+      if (it.pending) trHtml = `<div class="live-item-tr live-pending">…</div>`;
+      else if (it.err || !it.tr) trHtml = `<div class="live-item-tr live-err">${escapeHtml(t.liveTransFail)}</div>`;
+      return `<article class="live-item" data-live-id="${escapeHtml(it.id)}">
+        <div class="live-item-top">
+          <span class="live-item-time">${escapeHtml(time)}</span>
+          <span class="live-item-lang">${dm.flag || ""} ${escapeHtml(dm.name || "")}</span>
+        </div>
+        ${trHtml}
+        <div class="live-item-src">${sm.flag || ""} ${escapeHtml(it.orig)}</div>
+      </article>`;
+    }).join("");
+  }
+
+  function scrollLiveToBottom() {
+    requestAnimationFrame(() => {
+      try { livePanel.scrollTop = livePanel.scrollHeight; } catch {}
+    });
+  }
+
+  function renderLiveInterim() {
+    const txt = live.interimText.trim();
+    if (!txt) { clearInterimCard(); return; }
+    liveInterimOrig.textContent = txt;
+    if (live.interimLastDone && txt !== live.interimLastDone) liveInterimTr.textContent = "";
+    liveInterimCard.classList.add("show");
+  }
+  function clearInterimCard() {
+    liveInterimCard.classList.remove("show");
+    liveInterimOrig.textContent = "";
+    liveInterimTr.textContent = "";
+  }
+
+  async function translateLiveText(text, srcLang, dstLang) {
+    if (srcLang === dstLang) return { ok: true, text };
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, targets: [dstLang] })
+      });
+      const data = await res.json();
+      if (!res.ok || !data || !data.ok) return { ok: false };
+      const list = Array.isArray(data.translations) ? data.translations : [];
+      const hit = list.find(x => x && x.lang === dstLang && x.text);
+      if (!hit) return { ok: false };
+      return { ok: true, text: String(hit.text).trim() };
+    } catch { return { ok: false }; }
+  }
+
+  function scheduleInterimTranslate() {
+    clearTimeout(live.interimReqTimer);
+    const text = live.interimText.trim();
+    if (!text || text === live.interimLastSent || text === live.interimLastDone) return;
+    live.interimReqTimer = setTimeout(runInterimTranslate, 820);
+  }
+
+  async function runInterimTranslate() {
+    const text = live.interimText.trim();
+    if (!live.running || !text) return;
+    if (text === live.interimLastSent || text === live.interimLastDone) return;
+    const srcLang = live.src;
+    const dstLang = live.dst;
+    live.interimLastSent = text;
+    const seq = ++live.interimSeq;
+    const out = await translateLiveText(text, srcLang, dstLang);
+    if (seq !== live.interimSeq) return;
+    if (live.interimText.trim() !== text) return;
+    if (out.ok) {
+      live.interimLastDone = text;
+      liveInterimTr.textContent = out.text;
+      liveInterimCard.classList.add("show");
+    }
+  }
+
+  function stopLive() {
+    const wasRunning = live.running;
+    live.running = false;
+    clearTimeout(live.restartTimer);
+    clearTimeout(live.interimReqTimer);
+    live.interimSeq++;
+    live.interimText = "";
+    live.interimLastSent = "";
+    live.interimLastDone = "";
+    if (live.rec) {
+      try { live.rec.onend = null; live.rec.onerror = null; live.rec.onresult = null; live.rec.stop(); } catch {}
+      try { live.rec.abort(); } catch {}
+      live.rec = null;
+    }
+    releaseLiveWakeLock();
+    clearInterimCard();
+    updateLiveToggle();
+    if (live.stateKey !== "error") setLiveState("idle");
+    if (wasRunning) { try { stopSpeaking(); } catch {} }
+  }
+
+  async function requestLiveWakeLock() {
+    try {
+      if (!navigator.wakeLock || typeof navigator.wakeLock.request !== "function") return;
+      if (live.wakeLock) return;
+      const wl = await navigator.wakeLock.request("screen");
+      live.wakeLock = wl;
+      wl.addEventListener("release", () => { if (live.wakeLock === wl) live.wakeLock = null; });
+    } catch {}
+  }
+  function releaseLiveWakeLock() {
+    try {
+      if (live.wakeLock) { const wl = live.wakeLock; live.wakeLock = null; wl.release(); }
+    } catch {}
+  }
+
+  function startLive() {
+    if (live.running) return;
+    const t = liveT();
+    if (!LiveSpeechRec) {
+      setLiveState("error");
+      liveStateText.textContent = t.liveIdle;
+      showToast(t.liveUnsupported);
+      return;
+    }
+    if (typeof activeRec !== "undefined" && activeRec) stopVoice();
+    try { stopSpeaking(); } catch {}
+    live.running = true;
+    live.errStreak = 0;
+    live.interimText = "";
+    live.interimLastSent = "";
+    live.interimLastDone = "";
+    live.interimSeq++;
+    clearInterimCard();
+    setLiveState("listening");
+    updateLiveToggle();
+    requestLiveWakeLock();
+    startLiveRec();
+  }
+
+  function startLiveRec() {
+    if (!live.running || !LiveSpeechRec) return;
+    clearTimeout(live.restartTimer);
+    if (live.rec) {
+      try { live.rec.onend = null; live.rec.onerror = null; live.rec.onresult = null; live.rec.abort(); } catch {}
+      live.rec = null;
+    }
+    const rec = new LiveSpeechRec();
+    rec.lang = liveSpeechCode(live.src);
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+    live.rec = rec;
+    rec.onresult = onLiveResult;
+    rec.onerror = onLiveError;
+    rec.onend = onLiveEnd;
+    try {
+      rec.start();
+      if (live.stateKey !== "listening") setLiveState("listening");
+    } catch {
+      onLiveEnd();
+    }
+  }
+
+  function restartLiveRec(delay) {
+    if (!live.running) return;
+    clearTimeout(live.restartTimer);
+    if (live.rec) {
+      try { live.rec.onend = null; live.rec.onerror = null; live.rec.onresult = null; live.rec.abort(); } catch {}
+      live.rec = null;
+    }
+    live.restartTimer = setTimeout(() => startLiveRec(), delay || 0);
+  }
+
+  function onLiveEnd() {
+    if (!live.running) return;
+    const delay = live.errStreak >= 2 ? 1000 : 350;
+    setLiveState("reconnecting");
+    live.restartTimer = setTimeout(() => startLiveRec(), delay);
+  }
+
+  function onLiveError(e) {
+    const err = (e && e.error) || "";
+    const t = liveT();
+    if (err === "not-allowed" || err === "service-not-allowed") {
+      live.errStreak = 99;
+      setLiveState("error");
+      stopLive();
+      liveStateText.textContent = t.liveIdle;
+      showToast(t.liveDenied);
+      return;
+    }
+    if (err === "aborted") return;
+    live.errStreak++;
+    if (err === "language-not-supported") {
+      setLiveState("error");
+      stopLive();
+      liveStateText.textContent = t.liveIdle;
+      showToast(t.liveUnsupported);
+      return;
+    }
+    if (err === "audio-capture" && live.errStreak >= 4) {
+      setLiveState("error");
+      stopLive();
+      liveStateText.textContent = t.liveIdle;
+      showToast(t.liveDenied);
+    }
+    // no-speech / network / audio-capture: onend will restart with backoff
+  }
+
+  function onLiveResult(e) {
+    if (!live.running || !e || !e.results) return;
+    live.errStreak = 0;
+    if (live.echoUntil && Date.now() < live.echoUntil) return;
+    if (live.stateKey !== "listening") setLiveState("listening");
+    let interim = "";
+    const finals = [];
+    const startIdx = typeof e.resultIndex === "number" ? e.resultIndex : 0;
+    for (let i = startIdx; i < e.results.length; i++) {
+      const r = e.results[i];
+      const txt = String((r && r[0] && r[0].transcript) || "").trim();
+      if (!txt) continue;
+      if (r.isFinal) finals.push(txt);
+      else interim += (interim ? " " : "") + txt;
+    }
+    const srcLang = live.src;
+    const dstLang = live.dst;
+    for (const f of finals) handleLiveFinal(f, srcLang, dstLang);
+    if (interim) {
+      live.interimText = interim;
+      renderLiveInterim();
+      scheduleInterimTranslate();
+    } else if (finals.length) {
+      live.interimText = "";
+      clearInterimCard();
+    }
+  }
+
+  async function handleLiveFinal(text, srcLang, dstLang) {
+    const clean = String(text || "").trim();
+    if (!clean) return;
+    const nowMs = Date.now();
+    if (clean === live.lastFinalText && nowMs - live.lastFinalAt < 3500) return;
+    live.lastFinalText = clean;
+    live.lastFinalAt = nowMs;
+    clearTimeout(live.interimReqTimer);
+    live.interimSeq++;
+    live.interimLastSent = "";
+    live.interimLastDone = "";
+    live.interimText = "";
+    clearInterimCard();
+
+    const item = {
+      id: "l_" + nowMs.toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+      t: new Date(nowMs).toISOString(),
+      src: srcLang,
+      dst: dstLang,
+      orig: clean,
+      tr: "",
+      err: false,
+      pending: true
+    };
+    live.logs.push(item);
+    if (live.logs.length > LIVE_MAX_LOGS) live.logs = live.logs.slice(-LIVE_MAX_LOGS);
+    saveLiveLogs();
+    renderLiveScript();
+    scrollLiveToBottom();
+
+    const out = await translateLiveText(clean, srcLang, dstLang);
+    item.pending = false;
+    if (out.ok) { item.tr = out.text; item.err = false; }
+    else { item.tr = ""; item.err = true; }
+    saveLiveLogs();
+    renderLiveScript();
+    scrollLiveToBottom();
+    if (out.ok && live.speak) speakLiveTranslation(item.tr, dstLang);
+  }
+
+  function speakLiveTranslation(text, langCode) {
+    if (!text) return;
+    live.echoUntil = Date.now() + Math.min(12000, 900 + text.length * 85);
+    try { speakText(text, langCode); } catch {}
+  }
+
+  liveSrcSelect.addEventListener("change", () => {
+    if (ALL_LANGS.includes(liveSrcSelect.value)) live.src = liveSrcSelect.value;
+    saveLivePair();
+    if (live.running) { live.errStreak = 0; restartLiveRec(150); }
+  });
+  liveDstSelect.addEventListener("change", () => {
+    if (ALL_LANGS.includes(liveDstSelect.value)) live.dst = liveDstSelect.value;
+    saveLivePair();
+  });
+  liveSwapBtn.addEventListener("click", () => {
+    const s = live.src;
+    live.src = live.dst;
+    live.dst = s;
+    liveSrcSelect.value = live.src;
+    liveDstSelect.value = live.dst;
+    saveLivePair();
+    if (live.running) { live.errStreak = 0; restartLiveRec(150); }
+  });
+  liveToggleBtn.addEventListener("click", () => { if (live.running) stopLive(); else startLive(); });
+  liveSpeakBtn.addEventListener("click", () => {
+    live.speak = !live.speak;
+    savePref(STORAGE_KEY_LIVE_SPEAK, live.speak ? "1" : "0");
+    updateLiveSpeakBtn();
+    if (!live.speak) { live.echoUntil = 0; try { stopSpeaking(); } catch {} }
+  });
+  liveSizeBtn.addEventListener("click", () => {
+    const i = LIVE_SIZES.indexOf(live.size);
+    live.size = LIVE_SIZES[(i + 1) % LIVE_SIZES.length];
+    savePref(STORAGE_KEY_LIVE_SIZE, live.size);
+    applyLiveSize();
+  });
+  liveCopyBtn.addEventListener("click", () => {
+    const t = liveT();
+    if (!live.logs.length) { showToast(t.liveCopyEmpty); return; }
+    const body = live.logs.map(it => {
+      const head = `[${liveClock(it.t)}]`;
+      const tr = it.tr && !it.err ? it.tr : "";
+      return tr && tr !== it.orig ? `${head} ${tr}\n${it.orig}` : `${head} ${it.orig}`;
+    }).join("\n\n");
+    copyText(body, t.liveCopied);
+  });
+  liveClearBtn.addEventListener("click", () => {
+    const t = liveT();
+    const now = Date.now();
+    if (now - live.clearArmedAt > 3000) {
+      live.clearArmedAt = now;
+      liveClearBtn.classList.add("arming");
+      showToast(t.liveClearConfirm);
+      setTimeout(() => { liveClearBtn.classList.remove("arming"); }, 3000);
+      return;
+    }
+    live.clearArmedAt = 0;
+    liveClearBtn.classList.remove("arming");
+    live.logs = [];
+    saveLiveLogs();
+    renderLiveScript();
+    showToast(t.liveCleared);
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") {
+      if (live.running) stopLive();
+    } else if (live.running) {
+      requestLiveWakeLock();
+    }
+  });
+
+  function initLive() {
+    const pair = loadLivePair();
+    live.src = pair.src;
+    live.dst = pair.dst;
+    live.logs = loadLiveLogs();
+    live.speak = loadPref(STORAGE_KEY_LIVE_SPEAK, "0") === "1";
+    const sz = loadPref(STORAGE_KEY_LIVE_SIZE, "normal");
+    live.size = LIVE_SIZES.includes(sz) ? sz : "normal";
+    populateLiveSelects();
+    applyLiveSize();
+    applyLiveTexts();
+    setLiveState("idle");
+  }
+
   const STORAGE_KEY_PROFILE = "ko_en_tr_profile_v1";
   const STORAGE_KEY_PINS = "ko_en_tr_pins_v1";
   const STORAGE_KEY_UI_LANG = "ko_en_tr_ui_lang_v1";
@@ -3047,6 +3832,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     document.querySelectorAll(".ui-pill").forEach(b => b.classList.toggle("active", b.dataset.uiLang === code));
     tabSoloBtn.textContent = t.solo;
     tabRoomBtn.textContent = t.room;
+    tabLiveBtn.textContent = (LIVE_I18N[code] || LIVE_I18N.ko).liveTab;
     roomListBackBtn.textContent = t.back;
     roomConfigBtn.textContent = t.cfg;
     roomShareBtn.textContent = t.share;
@@ -3079,6 +3865,8 @@ textarea#inputText::placeholder { color: var(--faint); }
     if (profileBtn) {
       profileBtn.textContent = myProfile && myProfile.nickname ? `👤 ${myProfile.nickname}` : "👤 가입";
     }
+    if (state.tab === "live") statusText.textContent = (LIVE_I18N[code] || LIVE_I18N.ko).liveSub;
+    applyLiveTexts();
   }
 
   document.querySelectorAll(".ui-pill").forEach(btn => {
@@ -3192,6 +3980,7 @@ textarea#inputText::placeholder { color: var(--faint); }
 
   updateAutoSpeakUI();
   updateLangPills();
+  initLive();
   updateTabUI();
   applyUiLang(currentUiLang);
 })();
