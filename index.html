@@ -1180,7 +1180,8 @@ textarea#inputText::placeholder { color: var(--faint); }
 .live-item-time { font-size: 11px; font-weight: 600; color: var(--faint); }
 .live-item-lang { font-size: 11px; font-weight: 700; color: var(--accent); }
 .live-item-tr { font-size: var(--live-text); font-weight: 800; line-height: 1.35; color: var(--text); }
-.live-item-tr.live-pending { color: var(--faint); }
+.live-item-tr.live-pending { color: var(--faint); font-size: 14px; font-weight: 700; }
+.live-item-tr.live-updating { opacity: 0.55; transition: opacity 0.18s ease; }
 .live-item-tr.live-err { font-size: 13px; font-weight: 600; color: var(--faint); }
 .live-item-src { font-size: var(--live-orig); line-height: 1.4; color: var(--quiet); margin-top: 4px; }
 .live-empty { margin: 14px auto 4px; text-align: center; padding: 14px 12px; max-width: 360px; }
@@ -3236,18 +3237,18 @@ textarea#inputText::placeholder { color: var(--faint); }
   const LiveSpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   const LIVE_I18N = {
-    ko: { liveTab: "🎙️ 실시간 통역", liveFrom: "듣는 언어", liveTo: "번역 언어", liveSub: "듣는 대로 계속 실시간 통역", liveTip: "스피커로 나오는 미팅·영상 소리를 계속 받아 번역해요. 같은 휴대폰에서 이어폰을 끼거나 화면을 끄면 마이크가 멈출 수 있어요.", liveStart: "▶ 실시간 통역 시작", liveStop: "■ 통역 중지", liveIdle: "눌러서 시작하세요", liveListening: "듣는 중…", liveReconnecting: "다시 연결 중…", liveInterim: "지금 듣는 중", liveSpeakOn: "🔊 읽어주기", liveSpeakOff: "🔇 읽어주기 꺼짐", liveSize1: "가 글자 크게", liveSize2: "가 더 크게", liveSize3: "가 보통 크기", liveCopy: "전체 복사", liveClear: "기록 비우기", liveClearConfirm: "한 번 더 누르면 기록을 비워요", liveEmptyTitle: "실시간 통역 준비 완료", liveEmptyDesc: "▶를 누르면 스피커로 나오는 영상·미팅 소리를 계속 들으면서 번역 자막을 차곡차곡 쌓아 드려요.", liveUnsupported: "이 브라우저는 실시간 음성 인식을 지원하지 않아요. 피클 앱 안에서는 마이크가 막힐 수 있으니 크롬이나 Vercel 웹에서 열어 주세요.", liveDenied: "마이크 권한이 필요해요. 브라우저의 마이크 권한을 허용한 뒤 다시 눌러 주세요. 피클 앱이라면 크롬·Vercel 웹에서 열어 주세요.", liveCopied: "전체 기록을 복사했어요", liveCopyEmpty: "복사할 기록이 없어요", liveCleared: "기록을 비웠어요", liveTransFail: "번역을 잠시 못 했어요" },
-    en: { liveTab: "🎙️ Live", liveFrom: "Listening", liveTo: "Translate to", liveSub: "Continuous live interpreting", liveTip: "Keeps listening to meeting or video audio from the speaker and translates it. Earphones or turning off the screen may stop the mic on the same phone.", liveStart: "▶ Start live interpreting", liveStop: "■ Stop interpreting", liveIdle: "Tap to start", liveListening: "Listening…", liveReconnecting: "Reconnecting…", liveInterim: "Now hearing", liveSpeakOn: "🔊 Read aloud", liveSpeakOff: "🔇 Read aloud off", liveSize1: "A+ Bigger text", liveSize2: "A+ Even bigger", liveSize3: "A Reset size", liveCopy: "Copy all", liveClear: "Clear log", liveClearConfirm: "Tap again to clear the log", liveEmptyTitle: "Live interpreting is ready", liveEmptyDesc: "Tap ▶ to keep hearing video or meeting audio from the speaker and stack up translated subtitles.", liveUnsupported: "This browser does not support live speech recognition. In the Pickle app the mic may be blocked, so please use Chrome or the Vercel web app.", liveDenied: "Microphone permission is needed. Allow the mic in the browser and tap again. Inside the Pickle app, use Chrome or the Vercel web app.", liveCopied: "Copied the whole log", liveCopyEmpty: "Nothing to copy yet", liveCleared: "Log cleared", liveTransFail: "Translation temporarily unavailable" },
-    ja: { liveTab: "🎙️ 同時通訳", liveFrom: "聞く言語", liveTo: "翻訳先", liveSub: "聞き続けてリアルタイム同時通訳", liveTip: "スピーカーから流れる会議・動画の音を聞き続けて翻訳します。同じスマホでイヤホンを使ったり画面を消したりするとマイクが止まることがあります。", liveStart: "▶ 同時通訳を開始", liveStop: "■ 通訳を停止", liveIdle: "タップして開始", liveListening: "聞いています…", liveReconnecting: "再接続中…", liveInterim: "今聞いている内容", liveSpeakOn: "🔊 読み上げ", liveSpeakOff: "🔇 読み上げオフ", liveSize1: "A+ 文字を大きく", liveSize2: "A+ もっと大きく", liveSize3: "A 標準サイズ", liveCopy: "すべてコピー", liveClear: "記録を消す", liveClearConfirm: "もう一度タップで記録を消去", liveEmptyTitle: "同時通訳の準備ができました", liveEmptyDesc: "▶を押すと、スピーカーから流れる動画・会議の音を聞き続けて翻訳字幕を貯めていきます。", liveUnsupported: "このブラウザは音声認識に対応していません。Pickle アプリ内ではマイクがブロックされる場合があるため、Chrome または Vercel 版で開いてください。", liveDenied: "マイクの許可が必要です。ブラウザでマイクを許可してからもう一度押してください。Pickle アプリなら Chrome・Vercel 版で開いてください。", liveCopied: "記録をすべてコピーしました", liveCopyEmpty: "コピーする記録がありません", liveCleared: "記録を消しました", liveTransFail: "翻訳を一時的に利用できません" },
-    zh: { liveTab: "🎙️ 同传", liveFrom: "收听语言", liveTo: "翻译成", liveSub: "持续收听·实时同声翻译", liveTip: "持续收听扬声器播放的会议或视频声音并翻译。同一部手机上使用耳机或关闭屏幕可能会导致麦克风停止。", liveStart: "▶ 开始实时同传", liveStop: "■ 停止同传", liveIdle: "点击开始", liveListening: "正在收听…", liveReconnecting: "正在重新连接…", liveInterim: "正在收听", liveSpeakOn: "🔊 朗读", liveSpeakOff: "🔇 朗读已关", liveSize1: "A+ 放大文字", liveSize2: "A+ 再大一点", liveSize3: "A 默认大小", liveCopy: "复制全部", liveClear: "清空记录", liveClearConfirm: "再点一次即可清空记录", liveEmptyTitle: "实时同传已就绪", liveEmptyDesc: "点击 ▶ 后，会持续收听扬声器里的视频·会议声音，并把翻译字幕一条条累积下来。", liveUnsupported: "此浏览器不支持实时语音识别。Pickle 应用内麦克风可能被屏蔽，请用 Chrome 或 Vercel 网页版打开。", liveDenied: "需要麦克风权限。请在浏览器中允许麦克风后再次点击。在 Pickle 应用内请改用 Chrome 或 Vercel 网页版。", liveCopied: "已复制全部记录", liveCopyEmpty: "还没有可复制的记录", liveCleared: "已清空记录", liveTransFail: "翻译暂时不可用" },
-    es: { liveTab: "🎙️ En vivo", liveFrom: "Escuchar", liveTo: "Traducir a", liveSub: "Interpretación en vivo continua", liveTip: "Sigue escuchando el audio de reuniones o vídeos del altavoz y lo traduce. Con auriculares o la pantalla apagada, el micrófono puede detenerse.", liveStart: "▶ Iniciar interpretación", liveStop: "■ Detener", liveIdle: "Toca para empezar", liveListening: "Escuchando…", liveReconnecting: "Reconectando…", liveInterim: "Escuchando ahora", liveSpeakOn: "🔊 Leer en voz alta", liveSpeakOff: "🔇 Lectura apagada", liveSize1: "A+ Texto grande", liveSize2: "A+ Más grande", liveSize3: "A Tamaño normal", liveCopy: "Copiar todo", liveClear: "Borrar registro", liveClearConfirm: "Toca otra vez para borrar el registro", liveEmptyTitle: "La interpretación en vivo está lista", liveEmptyDesc: "Toca ▶ para seguir escuchando el audio del altavoz y acumular subtítulos traducidos.", liveUnsupported: "Este navegador no admite reconocimiento de voz en vivo. En la app Pickle el micrófono puede estar bloqueado: ábrelo en Chrome o en la web de Vercel.", liveDenied: "Se necesita permiso de micrófono. Permítelo en el navegador y vuelve a tocar. En la app Pickle usa Chrome o la web de Vercel.", liveCopied: "Registro copiado", liveCopyEmpty: "Aún no hay nada que copiar", liveCleared: "Registro borrado", liveTransFail: "Traducción no disponible ahora" },
-    de: { liveTab: "🎙️ Live", liveFrom: "Hören", liveTo: "Übersetzen in", liveSub: "Fortlaufend live dolmetschen", liveTip: "Hört weiter Meeting- oder Videoton vom Lautsprecher und übersetzt ihn. Kopfhörer oder ausgeschalteter Bildschirm kann das Mikrofon stoppen.", liveStart: "▶ Live-Dolmetschen starten", liveStop: "■ Dolmetschen stoppen", liveIdle: "Zum Starten tippen", liveListening: "Hört zu…", liveReconnecting: "Verbindet neu…", liveInterim: "Hört gerade", liveSpeakOn: "🔊 Vorlesen", liveSpeakOff: "🔇 Vorlesen aus", liveSize1: "A+ Größer", liveSize2: "A+ Noch größer", liveSize3: "A Normalgröße", liveCopy: "Alles kopieren", liveClear: "Verlauf leeren", liveClearConfirm: "Nochmal tippen zum Leeren", liveEmptyTitle: "Live-Dolmetschen ist bereit", liveEmptyDesc: "Tippe auf ▶, um Lautsprecher-Ton von Video oder Meeting weiter zu hören und übersetzte Untertitel zu sammeln.", liveUnsupported: "Dieser Browser unterstützt keine Live-Spracherkennung. In der Pickle-App kann das Mikrofon blockiert sein – öffne es in Chrome oder der Vercel-Web-App.", liveDenied: "Mikrofonberechtigung nötig. Erlaube das Mikrofon im Browser und tippe erneut. In der Pickle-App nutze Chrome oder die Vercel-Web-App.", liveCopied: "Verlauf kopiert", liveCopyEmpty: "Noch nichts zum Kopieren", liveCleared: "Verlauf geleert", liveTransFail: "Übersetzung gerade nicht verfügbar" },
-    vi: { liveTab: "🎙️ Trực tiếp", liveFrom: "Nghe tiếng", liveTo: "Dịch sang", liveSub: "Phiên dịch trực tiếp liên tục", liveTip: "Liên tục nghe âm thanh cuộc họp·video từ loa và dịch. Đeo tai nghe hoặc tắt màn hình trên cùng điện thoại có thể làm mic dừng.", liveStart: "▶ Bắt đầu phiên dịch", liveStop: "■ Dừng phiên dịch", liveIdle: "Chạm để bắt đầu", liveListening: "Đang nghe…", liveReconnecting: "Đang kết nối lại…", liveInterim: "Đang nghe", liveSpeakOn: "🔊 Đọc to", liveSpeakOff: "🔇 Tắt đọc to", liveSize1: "A+ Chữ lớn hơn", liveSize2: "A+ Lớn nữa", liveSize3: "A Cỡ bình thường", liveCopy: "Sao chép tất cả", liveClear: "Xóa ghi chép", liveClearConfirm: "Chạm lần nữa để xóa ghi chép", liveEmptyTitle: "Phiên dịch trực tiếp đã sẵn sàng", liveEmptyDesc: "Chạm ▶ để tiếp tục nghe âm thanh video·cuộc họp từ loa và tích lũy phụ đề dịch.", liveUnsupported: "Trình duyệt này không hỗ trợ nhận dạng giọng nói trực tiếp. Trong ứng dụng Pickle micrô có thể bị chặn, hãy mở bằng Chrome hoặc bản web Vercel.", liveDenied: "Cần quyền micrô. Hãy cho phép micrô trên trình duyệt rồi chạm lại. Trong ứng dụng Pickle hãy dùng Chrome hoặc bản web Vercel.", liveCopied: "Đã sao chép toàn bộ ghi chép", liveCopyEmpty: "Chưa có gì để sao chép", liveCleared: "Đã xóa ghi chép", liveTransFail: "Tạm thời chưa dịch được" },
-    th: { liveTab: "🎙️ ถ่ายทอดสด", liveFrom: "ภาษาที่ฟัง", liveTo: "แปลเป็น", liveSub: "ฟังต่อเนื่องแปลสดแบบเรียลไทม์", liveTip: "ฟังเสียงประชุม·วิดีโอจากลำโพงต่อเนื่องแล้วแปลให้ ใช้หูฟังหรือปิดหน้าจออาจทำให้ไมค์หยุดได้", liveStart: "▶ เริ่มล่ามสด", liveStop: "■ หยุดล่าม", liveIdle: "แตะเพื่อเริ่ม", liveListening: "กำลังฟัง…", liveReconnecting: "กำลังเชื่อมต่อใหม่…", liveInterim: "กำลังฟังตอนนี้", liveSpeakOn: "🔊 อ่านออกเสียง", liveSpeakOff: "🔇 ปิดการอ่านออกเสียง", liveSize1: "A+ ตัวใหญ่ขึ้น", liveSize2: "A+ ใหญ่ขึ้นอีก", liveSize3: "A ขนาดปกติ", liveCopy: "คัดลอกทั้งหมด", liveClear: "ล้างบันทึก", liveClearConfirm: "แตะอีกครั้งเพื่อล้างบันทึก", liveEmptyTitle: "พร้อมล่ามสดแล้ว", liveEmptyDesc: "แตะ ▶ เพื่อฟังเสียงวิดีโอ·ประชุมจากลำโพงต่อเนื่องและสะสมคำบรรยายที่แปล", liveUnsupported: "เบราว์เซอร์นี้ไม่รองรับการรู้จำเสียงสด ในแอป Pickle ไมโครโฟนอาจถูกบล็อก กรุณาเปิดใน Chrome หรือเว็บ Vercel", liveDenied: "ต้องอนุญาตไมโครโฟน กรุณาอนุญาตในเบราว์เซอร์แล้วแตะอีกครั้ง ในแอป Pickle ให้ใช้ Chrome หรือเว็บ Vercel", liveCopied: "คัดลอกบันทึกทั้งหมดแล้ว", liveCopyEmpty: "ยังไม่มีอะไรให้คัดลอก", liveCleared: "ล้างบันทึกแล้ว", liveTransFail: "แปลไม่ได้ชั่วคราว" },
-    pt: { liveTab: "🎙️ Ao vivo", liveFrom: "Ouvir", liveTo: "Traduzir para", liveSub: "Interpretação ao vivo contínua", liveTip: "Continua ouvindo o áudio de reuniões ou vídeos pelo alto-falante e traduz. Fones de ouvido ou tela apagada podem parar o microfone no mesmo celular.", liveStart: "▶ Iniciar interpretação", liveStop: "■ Parar interpretação", liveIdle: "Toque para começar", liveListening: "Ouvindo…", liveReconnecting: "Reconectando…", liveInterim: "Ouvindo agora", liveSpeakOn: "🔊 Ler em voz alta", liveSpeakOff: "🔇 Leitura desligada", liveSize1: "A+ Texto maior", liveSize2: "A+ Ainda maior", liveSize3: "A Tamanho normal", liveCopy: "Copiar tudo", liveClear: "Limpar registro", liveClearConfirm: "Toque de novo para limpar o registro", liveEmptyTitle: "Interpretação ao vivo pronta", liveEmptyDesc: "Toque em ▶ para continuar ouvindo o áudio do alto-falante e acumular legendas traduzidas.", liveUnsupported: "Este navegador não suporta reconhecimento de voz ao vivo. No app Pickle o microfone pode estar bloqueado; abra no Chrome ou na web Vercel.", liveDenied: "É preciso permissão de microfone. Permita no navegador e toque novamente. No app Pickle use o Chrome ou a web Vercel.", liveCopied: "Registro copiado", liveCopyEmpty: "Nada para copiar ainda", liveCleared: "Registro limpo", liveTransFail: "Tradução indisponível no momento" },
-    id: { liveTab: "🎙️ Langsung", liveFrom: "Dengarkan", liveTo: "Terjemahkan ke", liveSub: "Interpretasi langsung terus-menerus", liveTip: "Terus mendengarkan suara rapat atau video dari speaker lalu menerjemahkannya. Earphone atau layar mati di ponsel yang sama bisa menghentikan mikrofon.", liveStart: "▶ Mulai interpretasi", liveStop: "■ Hentikan interpretasi", liveIdle: "Ketuk untuk mulai", liveListening: "Mendengarkan…", liveReconnecting: "Menyambung ulang…", liveInterim: "Sedang didengar", liveSpeakOn: "🔊 Bacakan", liveSpeakOff: "🔇 Bacakan mati", liveSize1: "A+ Teks lebih besar", liveSize2: "A+ Lebih besar lagi", liveSize3: "A Ukuran normal", liveCopy: "Salin semua", liveClear: "Hapus catatan", liveClearConfirm: "Ketuk lagi untuk menghapus catatan", liveEmptyTitle: "Interpretasi langsung siap", liveEmptyDesc: "Ketuk ▶ untuk terus mendengarkan suara video·rapat dari speaker dan menumpuk subtitel terjemahan.", liveUnsupported: "Browser ini tidak mendukung pengenalan suara langsung. Di aplikasi Pickle mikrofon bisa diblokir; buka di Chrome atau web Vercel.", liveDenied: "Butuh izin mikrofon. Izinkan di browser lalu ketuk lagi. Di aplikasi Pickle gunakan Chrome atau web Vercel.", liveCopied: "Semua catatan disalin", liveCopyEmpty: "Belum ada yang bisa disalin", liveCleared: "Catatan dihapus", liveTransFail: "Terjemahan sementara tidak tersedia" },
-    sv: { liveTab: "🎙️ Live", liveFrom: "Lyssna på", liveTo: "Översätt till", liveSub: "Löpande direktöversättning", liveTip: "Lyssnar hela tiden på ljud från möten eller videor i högtalaren och översätter. Hörlurar eller släckt skärm kan stoppa mikrofonen på samma telefon.", liveStart: "▶ Starta direktöversättning", liveStop: "■ Stoppa tolkning", liveIdle: "Tryck för att starta", liveListening: "Lyssnar…", liveReconnecting: "Återansluter…", liveInterim: "Lyssnar nu", liveSpeakOn: "🔊 Läs upp", liveSpeakOff: "🔇 Uppläsning av", liveSize1: "A+ Större text", liveSize2: "A+ Ännu större", liveSize3: "A Normal storlek", liveCopy: "Kopiera allt", liveClear: "Rensa loggen", liveClearConfirm: "Tryck igen för att rensa loggen", liveEmptyTitle: "Direktöversättningen är redo", liveEmptyDesc: "Tryck på ▶ för att fortsätta lyssna på ljud från video eller möte i högtalaren och samla översatta undertexter.", liveUnsupported: "Den här webbläsaren stöder inte taligenkänning i realtid. I Pickle-appen kan mikrofonen vara blockerad – öppna i Chrome eller Vercel-webben.", liveDenied: "Mikrofonbehörighet krävs. Tillåt mikrofonen i webbläsaren och tryck igen. I Pickle-appen använd Chrome eller Vercel-webben.", liveCopied: "Hela loggen kopierad", liveCopyEmpty: "Inget att kopiera än", liveCleared: "Loggen rensad", liveTransFail: "Översättning tillfälligt otillgänglig" },
-    it: { liveTab: "🎙️ Live", liveFrom: "Ascolta", liveTo: "Traduci in", liveSub: "Interpretariato live continuo", liveTip: "Continua ad ascoltare l'audio di riunioni o video dallo speaker e lo traduce. Auricolari o schermo spento possono fermare il microfono sullo stesso telefono.", liveStart: "▶ Avvia interpretariato", liveStop: "■ Ferma interpretariato", liveIdle: "Tocca per iniziare", liveListening: "In ascolto…", liveReconnecting: "Riconnessione…", liveInterim: "In ascolto ora", liveSpeakOn: "🔊 Leggi ad alta voce", liveSpeakOff: "🔇 Lettura disattivata", liveSize1: "A+ Testo più grande", liveSize2: "A+ Ancora più grande", liveSize3: "A Dimensione normale", liveCopy: "Copia tutto", liveClear: "Svuota registro", liveClearConfirm: "Tocca di nuovo per svuotare il registro", liveEmptyTitle: "Interpretariato live pronto", liveEmptyDesc: "Tocca ▶ per continuare ad ascoltare l'audio di video o riunioni dallo speaker e accumulare sottotitoli tradotti.", liveUnsupported: "Questo browser non supporta il riconoscimento vocale live. Nell'app Pickle il microfono può essere bloccato: apri in Chrome o sul web Vercel.", liveDenied: "Serve il permesso del microfono. Consentilo nel browser e tocca di nuovo. Nell'app Pickle usa Chrome o il web Vercel.", liveCopied: "Registro copiato", liveCopyEmpty: "Ancora niente da copiare", liveCleared: "Registro svuotato", liveTransFail: "Traduzione temporaneamente non disponibile" }
+    ko: { liveTab: "🎙️ 실시간 통역", liveFrom: "듣는 언어", liveTo: "번역 언어", liveSub: "듣는 대로 계속 실시간 통역", liveTip: "스피커로 나오는 미팅·영상 소리를 계속 받아 번역해요. 같은 휴대폰에서 이어폰을 끼거나 화면을 끄면 마이크가 멈출 수 있어요.", liveStart: "▶ 실시간 통역 시작", liveStop: "■ 통역 중지", liveIdle: "눌러서 시작하세요", liveListening: "듣는 중…", liveReconnecting: "다시 연결 중…", liveInterim: "지금 듣는 중", liveSpeakOn: "🔊 읽어주기", liveSpeakOff: "🔇 읽어주기 꺼짐", liveSize1: "가 글자 크게", liveSize2: "가 더 크게", liveSize3: "가 보통 크기", liveCopy: "전체 복사", liveClear: "기록 비우기", liveClearConfirm: "한 번 더 누르면 기록을 비워요", liveEmptyTitle: "실시간 통역 준비 완료", liveEmptyDesc: "▶를 누르면 스피커로 나오는 영상·미팅 소리를 계속 들으면서 번역 자막을 차곡차곡 쌓아 드려요.", liveUnsupported: "이 브라우저는 실시간 음성 인식을 지원하지 않아요. 피클 앱 안에서는 마이크가 막힐 수 있으니 크롬이나 Vercel 웹에서 열어 주세요.", liveDenied: "마이크 권한이 필요해요. 브라우저의 마이크 권한을 허용한 뒤 다시 눌러 주세요. 피클 앱이라면 크롬·Vercel 웹에서 열어 주세요.", liveCopied: "전체 기록을 복사했어요", liveCopyEmpty: "복사할 기록이 없어요", liveCleared: "기록을 비웠어요", liveTransFail: "번역을 잠시 못 했어요", liveTranslating: "번역 중…",  },
+    en: { liveTab: "🎙️ Live", liveFrom: "Listening", liveTo: "Translate to", liveSub: "Continuous live interpreting", liveTip: "Keeps listening to meeting or video audio from the speaker and translates it. Earphones or turning off the screen may stop the mic on the same phone.", liveStart: "▶ Start live interpreting", liveStop: "■ Stop interpreting", liveIdle: "Tap to start", liveListening: "Listening…", liveReconnecting: "Reconnecting…", liveInterim: "Now hearing", liveSpeakOn: "🔊 Read aloud", liveSpeakOff: "🔇 Read aloud off", liveSize1: "A+ Bigger text", liveSize2: "A+ Even bigger", liveSize3: "A Reset size", liveCopy: "Copy all", liveClear: "Clear log", liveClearConfirm: "Tap again to clear the log", liveEmptyTitle: "Live interpreting is ready", liveEmptyDesc: "Tap ▶ to keep hearing video or meeting audio from the speaker and stack up translated subtitles.", liveUnsupported: "This browser does not support live speech recognition. In the Pickle app the mic may be blocked, so please use Chrome or the Vercel web app.", liveDenied: "Microphone permission is needed. Allow the mic in the browser and tap again. Inside the Pickle app, use Chrome or the Vercel web app.", liveCopied: "Copied the whole log", liveCopyEmpty: "Nothing to copy yet", liveCleared: "Log cleared", liveTransFail: "Translation temporarily unavailable", liveTranslating: "Translating…",  },
+    ja: { liveTab: "🎙️ 同時通訳", liveFrom: "聞く言語", liveTo: "翻訳先", liveSub: "聞き続けてリアルタイム同時通訳", liveTip: "スピーカーから流れる会議・動画の音を聞き続けて翻訳します。同じスマホでイヤホンを使ったり画面を消したりするとマイクが止まることがあります。", liveStart: "▶ 同時通訳を開始", liveStop: "■ 通訳を停止", liveIdle: "タップして開始", liveListening: "聞いています…", liveReconnecting: "再接続中…", liveInterim: "今聞いている内容", liveSpeakOn: "🔊 読み上げ", liveSpeakOff: "🔇 読み上げオフ", liveSize1: "A+ 文字を大きく", liveSize2: "A+ もっと大きく", liveSize3: "A 標準サイズ", liveCopy: "すべてコピー", liveClear: "記録を消す", liveClearConfirm: "もう一度タップで記録を消去", liveEmptyTitle: "同時通訳の準備ができました", liveEmptyDesc: "▶を押すと、スピーカーから流れる動画・会議の音を聞き続けて翻訳字幕を貯めていきます。", liveUnsupported: "このブラウザは音声認識に対応していません。Pickle アプリ内ではマイクがブロックされる場合があるため、Chrome または Vercel 版で開いてください。", liveDenied: "マイクの許可が必要です。ブラウザでマイクを許可してからもう一度押してください。Pickle アプリなら Chrome・Vercel 版で開いてください。", liveCopied: "記録をすべてコピーしました", liveCopyEmpty: "コピーする記録がありません", liveCleared: "記録を消しました", liveTransFail: "翻訳を一時的に利用できません", liveTranslating: "翻訳中…",  },
+    zh: { liveTab: "🎙️ 同传", liveFrom: "收听语言", liveTo: "翻译成", liveSub: "持续收听·实时同声翻译", liveTip: "持续收听扬声器播放的会议或视频声音并翻译。同一部手机上使用耳机或关闭屏幕可能会导致麦克风停止。", liveStart: "▶ 开始实时同传", liveStop: "■ 停止同传", liveIdle: "点击开始", liveListening: "正在收听…", liveReconnecting: "正在重新连接…", liveInterim: "正在收听", liveSpeakOn: "🔊 朗读", liveSpeakOff: "🔇 朗读已关", liveSize1: "A+ 放大文字", liveSize2: "A+ 再大一点", liveSize3: "A 默认大小", liveCopy: "复制全部", liveClear: "清空记录", liveClearConfirm: "再点一次即可清空记录", liveEmptyTitle: "实时同传已就绪", liveEmptyDesc: "点击 ▶ 后，会持续收听扬声器里的视频·会议声音，并把翻译字幕一条条累积下来。", liveUnsupported: "此浏览器不支持实时语音识别。Pickle 应用内麦克风可能被屏蔽，请用 Chrome 或 Vercel 网页版打开。", liveDenied: "需要麦克风权限。请在浏览器中允许麦克风后再次点击。在 Pickle 应用内请改用 Chrome 或 Vercel 网页版。", liveCopied: "已复制全部记录", liveCopyEmpty: "还没有可复制的记录", liveCleared: "已清空记录", liveTransFail: "翻译暂时不可用", liveTranslating: "翻译中…",  },
+    es: { liveTab: "🎙️ En vivo", liveFrom: "Escuchar", liveTo: "Traducir a", liveSub: "Interpretación en vivo continua", liveTip: "Sigue escuchando el audio de reuniones o vídeos del altavoz y lo traduce. Con auriculares o la pantalla apagada, el micrófono puede detenerse.", liveStart: "▶ Iniciar interpretación", liveStop: "■ Detener", liveIdle: "Toca para empezar", liveListening: "Escuchando…", liveReconnecting: "Reconectando…", liveInterim: "Escuchando ahora", liveSpeakOn: "🔊 Leer en voz alta", liveSpeakOff: "🔇 Lectura apagada", liveSize1: "A+ Texto grande", liveSize2: "A+ Más grande", liveSize3: "A Tamaño normal", liveCopy: "Copiar todo", liveClear: "Borrar registro", liveClearConfirm: "Toca otra vez para borrar el registro", liveEmptyTitle: "La interpretación en vivo está lista", liveEmptyDesc: "Toca ▶ para seguir escuchando el audio del altavoz y acumular subtítulos traducidos.", liveUnsupported: "Este navegador no admite reconocimiento de voz en vivo. En la app Pickle el micrófono puede estar bloqueado: ábrelo en Chrome o en la web de Vercel.", liveDenied: "Se necesita permiso de micrófono. Permítelo en el navegador y vuelve a tocar. En la app Pickle usa Chrome o la web de Vercel.", liveCopied: "Registro copiado", liveCopyEmpty: "Aún no hay nada que copiar", liveCleared: "Registro borrado", liveTransFail: "Traducción no disponible ahora", liveTranslating: "Traduciendo…",  },
+    de: { liveTab: "🎙️ Live", liveFrom: "Hören", liveTo: "Übersetzen in", liveSub: "Fortlaufend live dolmetschen", liveTip: "Hört weiter Meeting- oder Videoton vom Lautsprecher und übersetzt ihn. Kopfhörer oder ausgeschalteter Bildschirm kann das Mikrofon stoppen.", liveStart: "▶ Live-Dolmetschen starten", liveStop: "■ Dolmetschen stoppen", liveIdle: "Zum Starten tippen", liveListening: "Hört zu…", liveReconnecting: "Verbindet neu…", liveInterim: "Hört gerade", liveSpeakOn: "🔊 Vorlesen", liveSpeakOff: "🔇 Vorlesen aus", liveSize1: "A+ Größer", liveSize2: "A+ Noch größer", liveSize3: "A Normalgröße", liveCopy: "Alles kopieren", liveClear: "Verlauf leeren", liveClearConfirm: "Nochmal tippen zum Leeren", liveEmptyTitle: "Live-Dolmetschen ist bereit", liveEmptyDesc: "Tippe auf ▶, um Lautsprecher-Ton von Video oder Meeting weiter zu hören und übersetzte Untertitel zu sammeln.", liveUnsupported: "Dieser Browser unterstützt keine Live-Spracherkennung. In der Pickle-App kann das Mikrofon blockiert sein – öffne es in Chrome oder der Vercel-Web-App.", liveDenied: "Mikrofonberechtigung nötig. Erlaube das Mikrofon im Browser und tippe erneut. In der Pickle-App nutze Chrome oder die Vercel-Web-App.", liveCopied: "Verlauf kopiert", liveCopyEmpty: "Noch nichts zum Kopieren", liveCleared: "Verlauf geleert", liveTransFail: "Übersetzung gerade nicht verfügbar", liveTranslating: "Übersetze…",  },
+    vi: { liveTab: "🎙️ Trực tiếp", liveFrom: "Nghe tiếng", liveTo: "Dịch sang", liveSub: "Phiên dịch trực tiếp liên tục", liveTip: "Liên tục nghe âm thanh cuộc họp·video từ loa và dịch. Đeo tai nghe hoặc tắt màn hình trên cùng điện thoại có thể làm mic dừng.", liveStart: "▶ Bắt đầu phiên dịch", liveStop: "■ Dừng phiên dịch", liveIdle: "Chạm để bắt đầu", liveListening: "Đang nghe…", liveReconnecting: "Đang kết nối lại…", liveInterim: "Đang nghe", liveSpeakOn: "🔊 Đọc to", liveSpeakOff: "🔇 Tắt đọc to", liveSize1: "A+ Chữ lớn hơn", liveSize2: "A+ Lớn nữa", liveSize3: "A Cỡ bình thường", liveCopy: "Sao chép tất cả", liveClear: "Xóa ghi chép", liveClearConfirm: "Chạm lần nữa để xóa ghi chép", liveEmptyTitle: "Phiên dịch trực tiếp đã sẵn sàng", liveEmptyDesc: "Chạm ▶ để tiếp tục nghe âm thanh video·cuộc họp từ loa và tích lũy phụ đề dịch.", liveUnsupported: "Trình duyệt này không hỗ trợ nhận dạng giọng nói trực tiếp. Trong ứng dụng Pickle micrô có thể bị chặn, hãy mở bằng Chrome hoặc bản web Vercel.", liveDenied: "Cần quyền micrô. Hãy cho phép micrô trên trình duyệt rồi chạm lại. Trong ứng dụng Pickle hãy dùng Chrome hoặc bản web Vercel.", liveCopied: "Đã sao chép toàn bộ ghi chép", liveCopyEmpty: "Chưa có gì để sao chép", liveCleared: "Đã xóa ghi chép", liveTransFail: "Tạm thời chưa dịch được", liveTranslating: "Đang dịch…",  },
+    th: { liveTab: "🎙️ ถ่ายทอดสด", liveFrom: "ภาษาที่ฟัง", liveTo: "แปลเป็น", liveSub: "ฟังต่อเนื่องแปลสดแบบเรียลไทม์", liveTip: "ฟังเสียงประชุม·วิดีโอจากลำโพงต่อเนื่องแล้วแปลให้ ใช้หูฟังหรือปิดหน้าจออาจทำให้ไมค์หยุดได้", liveStart: "▶ เริ่มล่ามสด", liveStop: "■ หยุดล่าม", liveIdle: "แตะเพื่อเริ่ม", liveListening: "กำลังฟัง…", liveReconnecting: "กำลังเชื่อมต่อใหม่…", liveInterim: "กำลังฟังตอนนี้", liveSpeakOn: "🔊 อ่านออกเสียง", liveSpeakOff: "🔇 ปิดการอ่านออกเสียง", liveSize1: "A+ ตัวใหญ่ขึ้น", liveSize2: "A+ ใหญ่ขึ้นอีก", liveSize3: "A ขนาดปกติ", liveCopy: "คัดลอกทั้งหมด", liveClear: "ล้างบันทึก", liveClearConfirm: "แตะอีกครั้งเพื่อล้างบันทึก", liveEmptyTitle: "พร้อมล่ามสดแล้ว", liveEmptyDesc: "แตะ ▶ เพื่อฟังเสียงวิดีโอ·ประชุมจากลำโพงต่อเนื่องและสะสมคำบรรยายที่แปล", liveUnsupported: "เบราว์เซอร์นี้ไม่รองรับการรู้จำเสียงสด ในแอป Pickle ไมโครโฟนอาจถูกบล็อก กรุณาเปิดใน Chrome หรือเว็บ Vercel", liveDenied: "ต้องอนุญาตไมโครโฟน กรุณาอนุญาตในเบราว์เซอร์แล้วแตะอีกครั้ง ในแอป Pickle ให้ใช้ Chrome หรือเว็บ Vercel", liveCopied: "คัดลอกบันทึกทั้งหมดแล้ว", liveCopyEmpty: "ยังไม่มีอะไรให้คัดลอก", liveCleared: "ล้างบันทึกแล้ว", liveTransFail: "แปลไม่ได้ชั่วคราว", liveTranslating: "กำลังแปล…",  },
+    pt: { liveTab: "🎙️ Ao vivo", liveFrom: "Ouvir", liveTo: "Traduzir para", liveSub: "Interpretação ao vivo contínua", liveTip: "Continua ouvindo o áudio de reuniões ou vídeos pelo alto-falante e traduz. Fones de ouvido ou tela apagada podem parar o microfone no mesmo celular.", liveStart: "▶ Iniciar interpretação", liveStop: "■ Parar interpretação", liveIdle: "Toque para começar", liveListening: "Ouvindo…", liveReconnecting: "Reconectando…", liveInterim: "Ouvindo agora", liveSpeakOn: "🔊 Ler em voz alta", liveSpeakOff: "🔇 Leitura desligada", liveSize1: "A+ Texto maior", liveSize2: "A+ Ainda maior", liveSize3: "A Tamanho normal", liveCopy: "Copiar tudo", liveClear: "Limpar registro", liveClearConfirm: "Toque de novo para limpar o registro", liveEmptyTitle: "Interpretação ao vivo pronta", liveEmptyDesc: "Toque em ▶ para continuar ouvindo o áudio do alto-falante e acumular legendas traduzidas.", liveUnsupported: "Este navegador não suporta reconhecimento de voz ao vivo. No app Pickle o microfone pode estar bloqueado; abra no Chrome ou na web Vercel.", liveDenied: "É preciso permissão de microfone. Permita no navegador e toque novamente. No app Pickle use o Chrome ou a web Vercel.", liveCopied: "Registro copiado", liveCopyEmpty: "Nada para copiar ainda", liveCleared: "Registro limpo", liveTransFail: "Tradução indisponível no momento", liveTranslating: "Traduzindo…",  },
+    id: { liveTab: "🎙️ Langsung", liveFrom: "Dengarkan", liveTo: "Terjemahkan ke", liveSub: "Interpretasi langsung terus-menerus", liveTip: "Terus mendengarkan suara rapat atau video dari speaker lalu menerjemahkannya. Earphone atau layar mati di ponsel yang sama bisa menghentikan mikrofon.", liveStart: "▶ Mulai interpretasi", liveStop: "■ Hentikan interpretasi", liveIdle: "Ketuk untuk mulai", liveListening: "Mendengarkan…", liveReconnecting: "Menyambung ulang…", liveInterim: "Sedang didengar", liveSpeakOn: "🔊 Bacakan", liveSpeakOff: "🔇 Bacakan mati", liveSize1: "A+ Teks lebih besar", liveSize2: "A+ Lebih besar lagi", liveSize3: "A Ukuran normal", liveCopy: "Salin semua", liveClear: "Hapus catatan", liveClearConfirm: "Ketuk lagi untuk menghapus catatan", liveEmptyTitle: "Interpretasi langsung siap", liveEmptyDesc: "Ketuk ▶ untuk terus mendengarkan suara video·rapat dari speaker dan menumpuk subtitel terjemahan.", liveUnsupported: "Browser ini tidak mendukung pengenalan suara langsung. Di aplikasi Pickle mikrofon bisa diblokir; buka di Chrome atau web Vercel.", liveDenied: "Butuh izin mikrofon. Izinkan di browser lalu ketuk lagi. Di aplikasi Pickle gunakan Chrome atau web Vercel.", liveCopied: "Semua catatan disalin", liveCopyEmpty: "Belum ada yang bisa disalin", liveCleared: "Catatan dihapus", liveTransFail: "Terjemahan sementara tidak tersedia", liveTranslating: "Menerjemahkan…",  },
+    sv: { liveTab: "🎙️ Live", liveFrom: "Lyssna på", liveTo: "Översätt till", liveSub: "Löpande direktöversättning", liveTip: "Lyssnar hela tiden på ljud från möten eller videor i högtalaren och översätter. Hörlurar eller släckt skärm kan stoppa mikrofonen på samma telefon.", liveStart: "▶ Starta direktöversättning", liveStop: "■ Stoppa tolkning", liveIdle: "Tryck för att starta", liveListening: "Lyssnar…", liveReconnecting: "Återansluter…", liveInterim: "Lyssnar nu", liveSpeakOn: "🔊 Läs upp", liveSpeakOff: "🔇 Uppläsning av", liveSize1: "A+ Större text", liveSize2: "A+ Ännu större", liveSize3: "A Normal storlek", liveCopy: "Kopiera allt", liveClear: "Rensa loggen", liveClearConfirm: "Tryck igen för att rensa loggen", liveEmptyTitle: "Direktöversättningen är redo", liveEmptyDesc: "Tryck på ▶ för att fortsätta lyssna på ljud från video eller möte i högtalaren och samla översatta undertexter.", liveUnsupported: "Den här webbläsaren stöder inte taligenkänning i realtid. I Pickle-appen kan mikrofonen vara blockerad – öppna i Chrome eller Vercel-webben.", liveDenied: "Mikrofonbehörighet krävs. Tillåt mikrofonen i webbläsaren och tryck igen. I Pickle-appen använd Chrome eller Vercel-webben.", liveCopied: "Hela loggen kopierad", liveCopyEmpty: "Inget att kopiera än", liveCleared: "Loggen rensad", liveTransFail: "Översättning tillfälligt otillgänglig", liveTranslating: "Översätter…",  },
+    it: { liveTab: "🎙️ Live", liveFrom: "Ascolta", liveTo: "Traduci in", liveSub: "Interpretariato live continuo", liveTip: "Continua ad ascoltare l'audio di riunioni o video dallo speaker e lo traduce. Auricolari o schermo spento possono fermare il microfono sullo stesso telefono.", liveStart: "▶ Avvia interpretariato", liveStop: "■ Ferma interpretariato", liveIdle: "Tocca per iniziare", liveListening: "In ascolto…", liveReconnecting: "Riconnessione…", liveInterim: "In ascolto ora", liveSpeakOn: "🔊 Leggi ad alta voce", liveSpeakOff: "🔇 Lettura disattivata", liveSize1: "A+ Testo più grande", liveSize2: "A+ Ancora più grande", liveSize3: "A Dimensione normale", liveCopy: "Copia tutto", liveClear: "Svuota registro", liveClearConfirm: "Tocca di nuovo per svuotare il registro", liveEmptyTitle: "Interpretariato live pronto", liveEmptyDesc: "Tocca ▶ per continuare ad ascoltare l'audio di video o riunioni dallo speaker e accumulare sottotitoli tradotti.", liveUnsupported: "Questo browser non supporta il riconoscimento vocale live. Nell'app Pickle il microfono può essere bloccato: apri in Chrome o sul web Vercel.", liveDenied: "Serve il permesso del microfono. Consentilo nel browser e tocca di nuovo. Nell'app Pickle usa Chrome o il web Vercel.", liveCopied: "Registro copiato", liveCopyEmpty: "Ancora niente da copiare", liveCleared: "Registro svuotato", liveTransFail: "Traduzione temporaneamente non disponibile", liveTranslating: "Traduzione…",  }
   };
 
   const livePanel = document.getElementById("livePanel");
@@ -3332,6 +3333,7 @@ textarea#inputText::placeholder { color: var(--faint); }
     lastFinalText: "",
     lastFinalAt: 0,
     echoUntil: 0,
+    sessionId: 0,
     stateKey: "idle"
   };
 
@@ -3416,9 +3418,10 @@ textarea#inputText::placeholder { color: var(--faint); }
       const dm = LANG_META[it.dst] || { flag: "", name: it.dst };
       const sm = LANG_META[it.src] || { flag: "", name: it.src };
       const time = liveClock(it.t);
-      let trHtml = `<div class="live-item-tr">${escapeHtml(it.tr)}</div>`;
-      if (it.pending) trHtml = `<div class="live-item-tr live-pending">…</div>`;
-      else if (it.err || !it.tr) trHtml = `<div class="live-item-tr live-err">${escapeHtml(t.liveTransFail)}</div>`;
+      let trHtml;
+      if (it.tr) trHtml = `<div class="live-item-tr${(it.pending || it.updating) ? " live-updating" : ""}">${escapeHtml(it.tr)}</div>`;
+      else if (it.pending || it.updating) trHtml = `<div class="live-item-tr live-pending">${escapeHtml(t.liveTranslating || "…")}</div>`;
+      else trHtml = `<div class="live-item-tr live-err">${escapeHtml(t.liveTransFail)}</div>`;
       return `<article class="live-item" data-live-id="${escapeHtml(it.id)}">
         <div class="live-item-top">
           <span class="live-item-time">${escapeHtml(time)}</span>
@@ -3558,6 +3561,7 @@ textarea#inputText::placeholder { color: var(--faint); }
       try { live.rec.onend = null; live.rec.onerror = null; live.rec.onresult = null; live.rec.abort(); } catch {}
       live.rec = null;
     }
+    live.sessionId = (live.sessionId || 0) + 1;
     const rec = new LiveSpeechRec();
     rec.lang = liveSpeechCode(live.src);
     rec.continuous = true;
@@ -3633,12 +3637,13 @@ textarea#inputText::placeholder { color: var(--faint); }
       const r = e.results[i];
       const txt = String((r && r[0] && r[0].transcript) || "").trim();
       if (!txt) continue;
-      if (r.isFinal) finals.push(txt);
+      if (r.isFinal) finals.push({ text: txt, idx: i });
       else interim += (interim ? " " : "") + txt;
     }
     const srcLang = live.src;
     const dstLang = live.dst;
-    for (const f of finals) handleLiveFinal(f, srcLang, dstLang);
+    const sid = live.sessionId;
+    for (const f of finals) handleLiveFinal(f.text, srcLang, dstLang, f.idx, sid);
     if (interim) {
       live.interimText = interim;
       renderLiveInterim();
@@ -3649,13 +3654,66 @@ textarea#inputText::placeholder { color: var(--faint); }
     }
   }
 
-  async function handleLiveFinal(text, srcLang, dstLang) {
+  const LIVE_MERGE_WINDOW_MS = 6000;
+  const LIVE_TRANSLATE_DEBOUNCE_MS = 150;
+
+  const LIVE_PUNCT_RE = /[.,!?;:'"`~…·•()\[\]{}<>\/\\_+=|*&^%$#@。、，．！？：；「」『』（）【】《》〈〉・“”‘’—–-]+/g;
+  function liveNormText(s) {
+    return String(s || "").toLowerCase().replace(LIVE_PUNCT_RE, " ").replace(/\s+/g, " ").trim();
+  }
+  function liveCommonPrefixLen(a, b) {
+    const n = Math.min(a.length, b.length);
+    let i = 0;
+    while (i < n && a.charCodeAt(i) === b.charCodeAt(i)) i++;
+    return i;
+  }
+  // "new": a separate sentence -> new card.
+  // "merge": the same sentence growing or being corrected -> overwrite the last card in place.
+  // "ignore": exact duplicate or shorter retraction -> keep the last card as it is (no API call).
+  function liveMergeDecision(prev, clean, srcLang, dstLang, idx, sessionId, nowMs) {
+    if (!prev) return "new";
+    if (prev.src !== srcLang || prev.dst !== dstLang) return "new";
+    const nextNorm = liveNormText(clean);
+    if (!nextNorm) return "new";
+    const prevNorm = liveNormText(prev.orig);
+    if (nextNorm === prevNorm) return "ignore";
+    const sameIdx = sessionId != null && prev.sessionId === sessionId && idx != null && prev.resultIndex === idx;
+    const prevAt = prev.updatedAt || Date.parse(prev.t) || 0;
+    const recent = nowMs - prevAt <= LIVE_MERGE_WINDOW_MS;
+    if (!sameIdx && !recent) return "new";
+    if (nextNorm.startsWith(prevNorm) && (sameIdx || prevNorm.length >= 2)) return "merge";
+    if (prevNorm.startsWith(nextNorm) && (sameIdx || nextNorm.length >= 2)) return "ignore";
+    const lcp = liveCommonPrefixLen(prevNorm, nextNorm);
+    const minLen = Math.min(prevNorm.length, nextNorm.length);
+    if (lcp >= 2 && minLen > 0 && lcp / minLen >= 0.72) return "merge";
+    return "new";
+  }
+
+  function scheduleLiveItemTranslate(item, text, srcLang, dstLang, seq) {
+    clearTimeout(item.trTimer);
+    if (seq !== item.reqSeq) return;
+    item.trTimer = setTimeout(() => { runLiveItemTranslate(item, text, srcLang, dstLang, seq); }, LIVE_TRANSLATE_DEBOUNCE_MS);
+  }
+
+  async function runLiveItemTranslate(item, text, srcLang, dstLang, seq) {
+    if (seq !== item.reqSeq || !live.logs.includes(item)) return;
+    const out = await translateLiveText(text, srcLang, dstLang);
+    // A newer text for this card arrived while waiting (or the log was cleared): drop the stale result.
+    if (seq !== item.reqSeq || !live.logs.includes(item)) return;
+    item.pending = false;
+    item.updating = false;
+    if (out.ok) { item.tr = out.text; item.err = false; }
+    else if (!item.tr) { item.err = true; }
+    saveLiveLogs();
+    renderLiveScript();
+    if (item === live.logs[live.logs.length - 1]) scrollLiveToBottom();
+    if (out.ok && live.speak && item === live.logs[live.logs.length - 1]) speakLiveTranslation(item.tr, dstLang);
+  }
+
+  function handleLiveFinal(text, srcLang, dstLang, idx, sessionId) {
     const clean = String(text || "").trim();
     if (!clean) return;
     const nowMs = Date.now();
-    if (clean === live.lastFinalText && nowMs - live.lastFinalAt < 3500) return;
-    live.lastFinalText = clean;
-    live.lastFinalAt = nowMs;
     clearTimeout(live.interimReqTimer);
     live.interimSeq++;
     live.interimLastSent = "";
@@ -3663,30 +3721,46 @@ textarea#inputText::placeholder { color: var(--faint); }
     live.interimText = "";
     clearInterimCard();
 
-    const item = {
-      id: "l_" + nowMs.toString(36) + "_" + Math.random().toString(36).slice(2, 6),
-      t: new Date(nowMs).toISOString(),
-      src: srcLang,
-      dst: dstLang,
-      orig: clean,
-      tr: "",
-      err: false,
-      pending: true
-    };
-    live.logs.push(item);
-    if (live.logs.length > LIVE_MAX_LOGS) live.logs = live.logs.slice(-LIVE_MAX_LOGS);
-    saveLiveLogs();
-    renderLiveScript();
-    scrollLiveToBottom();
+    const prev = live.logs.length ? live.logs[live.logs.length - 1] : null;
+    const decision = liveMergeDecision(prev, clean, srcLang, dstLang, idx, sessionId, nowMs);
+    if (decision === "ignore") return;
 
-    const out = await translateLiveText(clean, srcLang, dstLang);
-    item.pending = false;
-    if (out.ok) { item.tr = out.text; item.err = false; }
-    else { item.tr = ""; item.err = true; }
+    let item;
+    if (decision === "merge") {
+      item = prev;
+      item.orig = clean;
+      item.updatedAt = nowMs;
+      item.sessionId = sessionId;
+      item.resultIndex = idx;
+      item.err = false;
+      // Keep the previous translation on screen while the newer one is on its way (no "..." flash).
+      item.updating = true;
+      item.pending = !item.tr;
+    } else {
+      item = {
+        id: "l_" + nowMs.toString(36) + "_" + Math.random().toString(36).slice(2, 6),
+        t: new Date(nowMs).toISOString(),
+        src: srcLang,
+        dst: dstLang,
+        orig: clean,
+        tr: "",
+        err: false,
+        pending: true,
+        updating: false,
+        sessionId: sessionId,
+        resultIndex: idx,
+        updatedAt: nowMs,
+        reqSeq: 0
+      };
+      live.logs.push(item);
+      if (live.logs.length > LIVE_MAX_LOGS) live.logs = live.logs.slice(-LIVE_MAX_LOGS);
+    }
+    item.reqSeq = (item.reqSeq || 0) + 1;
+    const seq = item.reqSeq;
     saveLiveLogs();
     renderLiveScript();
-    scrollLiveToBottom();
-    if (out.ok && live.speak) speakLiveTranslation(item.tr, dstLang);
+    if (decision !== "merge") scrollLiveToBottom();
+    scheduleLiveItemTranslate(item, clean, srcLang, dstLang, seq);
   }
 
   function speakLiveTranslation(text, langCode) {
